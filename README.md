@@ -7,6 +7,7 @@ A pure Dart package for rendering complex Khmer Unicode text correctly in PDF do
 ## 🎯 What Problem This Solves
 
 Khmer is an Indic-derived Brahmic script with complex rendering rules:
+
 - Subscript consonants (*Coeng* / ជើង) reorder or transform into distinct below-base/post-base glyph forms.
 - Pre-base vowels (e.g. `U+17C1` េ) must reorder visually to the left of base consonants.
 - Multi-part split vowels (e.g. `U+17C4` ោ) decompose into separate pre-base and post-base glyphs.
@@ -25,7 +26,7 @@ Add `khmer_pdf_shaper` and `pdf` to your `pubspec.yaml`:
 ```yaml
 dependencies:
   pdf: ^3.11.3
-  khmer_pdf_shaper: ^1.1.0
+  khmer_pdf_shaper: ^1.2.0
 ```
 
 Use `KhmerText` directly in place of `pw.Text`:
@@ -95,6 +96,7 @@ searchable. Normal weight retains the original Regular face.
 ### 2. Cluster-Safe Multi-Line Wrapping
 
 Khmer words are traditionally written without spaces. `KhmerText` implements cluster-safe line breaking:
+
 - **Preferred break points:** Space (`U+0020`), Zero-Width Space (`U+200B`), and explicit newlines (`\n`).
 - **Fallback break points:** Safely breaks between shaping clusters when text exceeds container width.
 - **Integrity guarantee:** Never breaks inside a complex consonant-vowel-subscript cluster.
@@ -216,6 +218,7 @@ its column (the preexisting wrapping limitation).
 ## 🔍 Why `pw.Text` Alone Fails for Khmer
 
 When rendering `សួស្តី` (`U+179F U+17BD U+179F U+17D2 U+178F U+17B8`):
+
 1. **Unshaped Subscripts:** `U+17D2` (Coeng) + `U+178F` (Ta) must be substituted with the subscript *Coeng Ta* glyph. `pw.Text` renders them as raw, disconnected characters.
 2. **Missing Mark Positioning:** Above vowels (e.g. `U+17B8` ី) and below marks must attach to the cluster base.
 3. **Missing PDF ToUnicode CMap:** Even if unshaped glyphs appear, PDF viewers cannot search or copy the original Unicode text without a conforming `ToUnicode` map.
@@ -224,7 +227,7 @@ When rendering `សួស្តី` (`U+179F U+17BD U+179F U+17D2 U+178F U+17B8`
 
 ---
 
-## ⚠️ Scope & Limitations (v1.1.0)
+## ⚠️ Scope & Limitations (v1.2.0)
 
 - **Bundled Font Contract:** Only the exact audited Battambang Regular and Bold artifacts are supported. Arbitrary custom Khmer fonts are not supported.
 - **Font Selection Semantics:** `style.font` applies to non-Khmer text runs only (Latin, numbers, punctuation); it does not alter the Khmer shaping font.
