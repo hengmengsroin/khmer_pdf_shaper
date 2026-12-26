@@ -49,7 +49,14 @@ jobs:
         run: ./tool/release_check.sh
 
       - name: Pub publish dry-run validation
-        run: dart pub publish --dry-run
+        run: |
+          # Flutter may migrate the example after checkout, and tests create
+          # build artifacts. Validate the checked-in source, not that workspace.
+          release_dir="$RUNNER_TEMP/khmer-publish-validation"
+          git worktree add --detach "$release_dir" HEAD
+          trap 'git -C "$GITHUB_WORKSPACE" worktree remove --force "$release_dir"' EXIT
+          cd "$release_dir"
+          dart pub publish --dry-run
 
   macos-native-gates:
     name: Native PDFKit Gates (macOS)

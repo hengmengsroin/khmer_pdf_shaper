@@ -5,5 +5,14 @@
 tool/
 doc/api/
 test/fixtures/
-example/build/
-example/.dart_tool/
+# A .pubignore overrides .gitignore for packaging. Keep generated artifacts out
+# at the package root and in nested Flutter projects.
+**/build/
+**/.dart_tool/
+**/doc/api/
+**/coverage/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.log
+.DS_Store
+.idea/
