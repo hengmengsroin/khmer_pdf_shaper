@@ -10,7 +10,7 @@ import '../khmer/khmer_preprocessor.dart';
 import 'positioned_glyph.dart';
 import 'shaped_run.dart';
 
-/// Prototype OpenType GSUB shaper locked to the exact bundled Battambang-Regular.ttf artifact.
+/// OpenType GSUB shaper for the exact bundled Battambang Regular and Bold artifacts.
 class BattambangShaper {
   final OpenTypeFont font;
   final CmapTable cmap;

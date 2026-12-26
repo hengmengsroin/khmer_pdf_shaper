@@ -57,7 +57,7 @@ Future<Uint8List> generatePdf() async {
 }
 ```
 
-No async font loaders, no asset initialization, and no manual font setup required. The bundled **Battambang-Regular** font is automatically configured and embedded.
+No async font loaders, no asset initialization, and no manual font setup required. The bundled **Battambang Regular and Bold** fonts is automatically configured and embedded.
 
 ---
 
@@ -77,7 +77,20 @@ KhmerText(
 )
 ```
 
-> **Note on `pw.TextStyle.font`:** `style.font` sets the font for non-Khmer runs (Latin letters, numbers, punctuation). Khmer runs always use the bundled Battambang font in v1.
+> **Note on `pw.TextStyle.font`:** `style.font` sets the font for non-Khmer runs (Latin letters, numbers, punctuation). Khmer runs use the bundled Battambang Regular or Bold face selected by `fontWeight`.
+
+### Real Khmer Bold
+
+```dart
+KhmerText(
+  'វិក្កយបត្រ Invoice 1042',
+  style: const pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
+)
+```
+
+This uses the actual Battambang-Bold font, not synthetic strokes. Both faces
+have independent shaping metrics and document-scoped font subsets and remain
+searchable. Normal weight retains the original Regular face.
 
 ### 2. Cluster-Safe Multi-Line Wrapping
 
@@ -145,7 +158,7 @@ pdf.addPage(
 | `fontSize` | ✅ | ✅ | Fully supported (must be > 0) |
 | `color` | ✅ | ✅ | Fill color applied to all runs |
 | `font` (Latin / Numbers) | ✅ | ✅ | Configurable via `pw.TextStyle.font` |
-| `font` (Khmer) | ❌ | ✅ | Bundled Battambang-Regular automatically embedded |
+| `font` (Khmer) | ❌ | ✅ | Bundled Battambang Regular or Bold automatically embedded |
 | `textAlign` (`left`, `center`, `right`) | ✅ | ✅ | Fully supported |
 | `textAlign` (`justify`) | ✅ | ⚠️ | Falls back to left alignment in v1 |
 | Cluster-safe wrapping | ❌ | ✅ | Wraps at Space, ZWSP, or cluster boundaries |
@@ -170,11 +183,11 @@ When rendering `សួស្តី` (`U+179F U+17BD U+179F U+17D2 U+178F U+17B8`
 
 ## ⚠️ Scope & Limitations (v1.0.0)
 
-- **Bundled Font Contract:** v1 is strictly bound to the bundled `Battambang-Regular.ttf` font. Arbitrary custom Khmer fonts are not supported in v1.
+- **Bundled Font Contract:** Only the exact audited Battambang Regular and Bold artifacts are supported. Arbitrary custom Khmer fonts are not supported.
 - **Font Selection Semantics:** `style.font` applies to non-Khmer text runs only (Latin, numbers, punctuation); it does not alter the Khmer shaping font.
 - **Text Direction:** Only Left-to-Right (LTR) reading direction is supported. Bidirectional (bidi) and Right-to-Left (RTL) text are not supported.
 - **Layout & Typography:** No text justification (`textAlign: justify` falls back to left alignment), no rich inline spans (`pw.RichText`), and no `maxLines`/`overflow: ellipsis`.
-- **Word Segmentation:** Cluster-safe wrapping breaks between legal layout units (`SPACE`, `NBSP`, `ZWSP`) or between valid shaping clusters when unspaced. It does not perform dictionary-based Khmer word segmentation.
+- **Word Segmentation:** Cluster-safe wrapping breaks between legal layout units (`SPACE`, `ZWSP`) or between valid shaping clusters when unspaced. It does not perform dictionary-based Khmer word segmentation.
 - **Cross-Page Spanning:** A single `KhmerText` widget instance renders within its box constraints and does not break across page boundaries. In `pw.MultiPage` documents, structure long content across separate paragraph widgets.
 - **Unsupported Characters:** Unsupported non-Khmer characters (e.g. emojis, Cyrillic, Arabic) deterministically fall back to `'?'` under the default Latin Type1 font. For non-Latin scripts, supply a Unicode-capable `PdfFont` in `style.font`.
 

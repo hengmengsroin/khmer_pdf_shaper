@@ -13,17 +13,18 @@ import '../shaper/battambang_shaper.dart';
 /// Latin, and mixed-script text in PDF documents.
 ///
 /// ### Font Contract & Shaping
-/// Khmer text runs are shaped using the bundled `Battambang-Regular.ttf`
+/// Khmer text runs are shaped using the bundled Battambang Regular or Bold face
 /// OpenType shaping engine and embedded with document-scoped CID/ToUnicode
 /// structures ensuring visual rendering fidelity, copy-paste extraction,
 /// and PDF searchability.
 ///
 /// Non-Khmer text runs (Latin, numbers, symbols) are rendered using [pw.TextStyle.font]
 /// when supplied by the caller, or the default `package:pdf` Latin font (Helvetica).
-/// Note: `style.font` does NOT replace the Khmer shaping font in v1.
+/// Use `pw.TextStyle(fontWeight: pw.FontWeight.bold)` for real Khmer bold.
+/// Note: `style.font` does NOT replace the Khmer shaping font.
 ///
 /// ### Line Breaking & Layout
-/// Text wraps at natural space boundaries (`SPACE`, `NBSP`, `ZWSP`) and falls back
+/// Text wraps at natural space boundaries (`SPACE`, `ZWSP`) and falls back
 /// to cluster-safe boundaries. The layout engine guarantees that line breaks
 /// NEVER occur inside a complex shaping syllable cluster.
 ///
@@ -46,7 +47,8 @@ class KhmerText extends pw.Widget {
   /// - [pw.TextStyle.fontSize]: font size in points (default: 12.0). Must be positive.
   /// - [pw.TextStyle.color]: fill color of the text.
   /// - [pw.TextStyle.font]: font used for non-Khmer (Latin/numeric/punctuation) runs.
-  ///   Note: `style.font` does NOT replace the Khmer shaping font in v1.
+  ///   Note: `style.font` does NOT replace the Khmer shaping font.
+  /// - [pw.TextStyle.fontWeight]: selects bundled Battambang Regular or Bold.
   /// - [pw.TextStyle.height]: line height factor (if [lineHeightFactor] is not provided).
   final pw.TextStyle? style;
 
@@ -231,7 +233,9 @@ class KhmerText extends pw.Widget {
       final uint8 = _font!.font.bytes.buffer.asUint8List();
       return KhmerFontCache.getOrCreateShaper(uint8);
     }
-    return KhmerFontCache.getOrCreateShaper();
+    return _effectiveStyle.fontWeight == pw.FontWeight.bold
+        ? KhmerFontCache.getOrCreateBoldShaper()
+        : KhmerFontCache.getOrCreateShaper();
   }
 
   KhmerPdfFont _resolveFont(PdfDocument document) {
@@ -239,6 +243,8 @@ class KhmerText extends pw.Widget {
     if (_fontBytes != null) {
       return KhmerFontCache.getOrCreateFont(document, _fontBytes!);
     }
-    return KhmerFontCache.getOrCreateFont(document);
+    return _effectiveStyle.fontWeight == pw.FontWeight.bold
+        ? KhmerFontCache.getOrCreateBoldFont(document)
+        : KhmerFontCache.getOrCreateFont(document);
   }
 }
