@@ -2,6 +2,9 @@
 # Excludes development-only tools, CI configs, build artifacts, and internal test traces
 
 .github/
+.DS_Store
+build/
+coverage/
 tool/
 doc/api/
 test/fixtures/
