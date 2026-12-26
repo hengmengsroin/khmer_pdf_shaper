@@ -1,17 +1,18 @@
-## Unreleased
-
-- Add real Battambang Bold via `pw.TextStyle.fontWeight`, preserving Regular as the default.
-- Keep independent font metrics and CID subsets for each face.
-- Fix mixed-script overflow after wrapping at a preferred break.
-- Preserve original UTF-16 source offsets across CRLF, CR and LF.
-- Add independently generated HarfBuzz Bold oracle coverage for all 1,011 existing shaping cases.
-
 # Changelog
 
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project follows [Semantic Versioning](https://semver.org/).
+
+## [1.1.0]
+
+- Add opt-in page spanning for long `KhmerText` paragraphs, preserving all complete wrapped lines and avoiding stalled pagination.
+- Add real Battambang Bold via `pw.TextStyle.fontWeight`, preserving Regular as the default.
+- Keep independent font metrics and CID subsets for each face.
+- Fix mixed-script overflow after wrapping at a preferred break.
+- Preserve original UTF-16 source offsets across CRLF, CR and LF.
+- Add independently generated HarfBuzz Bold oracle coverage for all 1,011 existing shaping cases.
 
 ## [1.0.0] - 2026-08-24
 

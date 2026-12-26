@@ -25,7 +25,7 @@ Add `khmer_pdf_shaper` and `pdf` to your `pubspec.yaml`:
 ```yaml
 dependencies:
   pdf: ^3.11.3
-  khmer_pdf_shaper: ^1.0.0
+  khmer_pdf_shaper: ^1.1.0
 ```
 
 Use `KhmerText` directly in place of `pw.Text`:
@@ -123,20 +123,37 @@ KhmerText('សួស្តី Right', textAlign: pw.TextAlign.right)
 
 ### 4. MultiPage Document Support
 
-`KhmerText` works seamlessly inside `pw.MultiPage` documents (headers, paragraphs, tables, lists):
+For a long paragraph, opt in to page spanning with `spanPages: true`:
 
 ```dart
 pdf.addPage(
   pw.MultiPage(
+    pageFormat: PdfPageFormat.a4,
+    maxPages: 100,
+    header: (context) => KhmerText('របាយការណ៍'),
+    footer: (context) => pw.Text('Page ${context.pageNumber}'),
     build: (context) => [
-      pw.Header(level: 0, text: 'Document Title'),
-      KhmerText('កថាខណ្ឌទីមួយ នៃឯកសារផ្លូវការ', style: const pw.TextStyle(fontSize: 14)),
-      pw.SizedBox(height: 10),
-      KhmerText('កថាខណ្ឌទីពីរ នៃឯកសារផ្លូវការ', style: const pw.TextStyle(fontSize: 14)),
+      KhmerText(
+        longKhmerText,
+        spanPages: true,
+        style: const pw.TextStyle(fontSize: 14),
+      ),
+      KhmerText('ចប់'),
     ],
   ),
 );
 ```
+
+Whole laid-out lines resume on the next page without splitting Khmer clusters.
+Remaining room, headers, footers, empty paragraphs and subsequent widgets are
+respected. The same paragraph is shaped once rather than once per page.
+The default `spanPages: false` retains existing fixed-layout behavior, including
+table cells and header/footer widgets. Place the spanning text directly in
+the `MultiPage.build` list; do not nest it inside a table, row, column or a
+fixed-height container. Use distinct widget instances for separate paragraphs.
+If a line cannot fit on successive pages, a descriptive error prevents an
+infinite pagination loop. A single oversized horizontal atom can still exceed
+its column (the preexisting wrapping limitation).
 
 ---
 
@@ -165,7 +182,7 @@ pdf.addPage(
 | Explicit newlines (`\n`) | ✅ | ✅ | Preserved and split correctly |
 | Mixed Khmer / Latin / Numbers | ❌ | ✅ | Automatic segmentation & baseline alignment |
 | MultiPage container | ✅ | ✅ | Renders inside `pw.MultiPage` |
-| Page spanning (`SpanningWidget`) | ✅ | ❌ | Single widget instance does not break across page boundaries |
+| Page spanning (`SpanningWidget`) | ✅ | ✅ | Opt in with `spanPages: true` as a direct MultiPage body child |
 | Searchable & Copyable PDF text | ❌ (broken) | ✅ | Complete `ToUnicode` CMap & CID mapping |
 
 ---
@@ -181,14 +198,14 @@ When rendering `សួស្តី` (`U+179F U+17BD U+179F U+17D2 U+178F U+17B8`
 
 ---
 
-## ⚠️ Scope & Limitations (v1.0.0)
+## ⚠️ Scope & Limitations (v1.1.0)
 
 - **Bundled Font Contract:** Only the exact audited Battambang Regular and Bold artifacts are supported. Arbitrary custom Khmer fonts are not supported.
 - **Font Selection Semantics:** `style.font` applies to non-Khmer text runs only (Latin, numbers, punctuation); it does not alter the Khmer shaping font.
 - **Text Direction:** Only Left-to-Right (LTR) reading direction is supported. Bidirectional (bidi) and Right-to-Left (RTL) text are not supported.
 - **Layout & Typography:** No text justification (`textAlign: justify` falls back to left alignment), no rich inline spans (`pw.RichText`), and no `maxLines`/`overflow: ellipsis`.
 - **Word Segmentation:** Cluster-safe wrapping breaks between legal layout units (`SPACE`, `ZWSP`) or between valid shaping clusters when unspaced. It does not perform dictionary-based Khmer word segmentation.
-- **Cross-Page Spanning:** A single `KhmerText` widget instance renders within its box constraints and does not break across page boundaries. In `pw.MultiPage` documents, structure long content across separate paragraph widgets.
+- **Cross-Page Spanning:** Opt-in `spanPages: true` supports direct `pw.MultiPage` body children. Nested table/row/column spanning is not supported; the default remains non-spanning.
 - **Unsupported Characters:** Unsupported non-Khmer characters (e.g. emojis, Cyrillic, Arabic) deterministically fall back to `'?'` under the default Latin Type1 font. For non-Latin scripts, supply a Unicode-capable `PdfFont` in `style.font`.
 
 ---

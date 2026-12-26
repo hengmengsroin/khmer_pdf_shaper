@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+// Keep the example compatible with Flutter versions before Material extraction.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:khmer_pdf_shaper/khmer_pdf_shaper.dart';
 import 'package:pdf/pdf.dart';
