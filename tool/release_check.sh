@@ -139,6 +139,12 @@ run_gate "GATE D2" "Regular/Bold PDF Extraction and Font Validation" \
     "dart run tool/bold_preview.dart && python3 tool/validate_bold_pdf.py"
 
 # ------------------------------------------------------------------------------
+# GATE D3 — Automatic Khmer Pagination
+# ------------------------------------------------------------------------------
+run_gate "GATE D3" "Khmer Pagination Semantic Validation" \
+    "dart run tool/pagination_preview.dart && python3 tool/validate_pagination_pdf.py"
+
+# ------------------------------------------------------------------------------
 # GATE E — Visual Parity & Layout Regression Gate
 # ------------------------------------------------------------------------------
 run_gate "GATE E" "Visual Parity & Layout Regression" \

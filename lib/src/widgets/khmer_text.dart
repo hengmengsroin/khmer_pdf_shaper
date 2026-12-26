@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:meta/meta.dart';
 import 'package:pdf/pdf.dart';
@@ -29,15 +30,15 @@ import '../shaper/battambang_shaper.dart';
 /// NEVER occur inside a complex shaping syllable cluster.
 ///
 /// ### MultiPage Behavior
-/// [KhmerText] can be used inside `pw.MultiPage` documents (e.g. as children of
-/// columns or containers), but a single [KhmerText] widget instance renders within
-/// its allocated box and does not span across multiple pages.
+/// Set [spanPages] to true on a direct child of `pw.MultiPage` to split its
+/// wrapped lines across page boundaries. The default remains non-spanning,
+/// suitable for table cells, headers, and fixed-layout pages.
 ///
 /// ### Non-Khmer Fallback
 /// Non-Khmer characters that cannot be encoded by the default Latin Type1 font
 /// (e.g., emojis, Cyrillic, Arabic) deterministically fall back to `'?'`.
 /// To render non-Latin scripts alongside Khmer, supply a Unicode `PdfFont` in [style].
-class KhmerText extends pw.Widget {
+class KhmerText extends pw.Widget with pw.SpanningWidget {
   /// Text string to render.
   final String text;
 
@@ -64,6 +65,11 @@ class KhmerText extends pw.Widget {
   /// Overrides [pw.TextStyle.height] if provided.
   final double? lineHeightFactor;
 
+  /// Opt in to whole-line pagination as a direct `pw.MultiPage` body child.
+  /// Use a separate instance for each paragraph; nested table/flex cells are
+  /// not supported by the PDF engine's spanning protocol.
+  final bool spanPages;
+
   final KhmerPdfFont? _font;
   final ByteData? _fontBytes;
   final BattambangShaper? _shaper;
@@ -74,6 +80,7 @@ class KhmerText extends pw.Widget {
     this.style,
     this.textAlign = pw.TextAlign.left,
     this.lineHeightFactor,
+    this.spanPages = false,
   })  : _font = null,
         _fontBytes = null,
         _shaper = null;
@@ -85,6 +92,7 @@ class KhmerText extends pw.Widget {
     this.style,
     this.textAlign = pw.TextAlign.left,
     this.lineHeightFactor,
+    this.spanPages = false,
     KhmerPdfFont? font,
     ByteData? fontBytes,
     BattambangShaper? shaper,
@@ -96,6 +104,37 @@ class KhmerText extends pw.Widget {
   late pw.TextStyle _effectiveStyle;
   late BattambangShaper _effectiveShaper;
   PdfFont? _effectiveLatinFont;
+  final _spanContext = _KhmerSpanContext();
+  bool _spanLifecycleStarted = false;
+  double? _spanWidth;
+  double? _spanHeightFactor;
+  PdfDocument? _spanDocument;
+  pw.FontWeight? _spanWeight;
+
+  @override
+  bool get canSpan => spanPages;
+
+  @override
+  bool get hasMoreWidgets =>
+      spanPages && _spanContext.endLine < (_layout?.lines.length ?? 0);
+
+  @override
+  pw.WidgetContext saveContext() {
+    _spanLifecycleStarted = true;
+    return _spanContext;
+  }
+
+  @override
+  void restoreContext(covariant _KhmerSpanContext context) {
+    // MultiPage advances the continuation only after committing a fragment.
+    // Its post-processing passes instead apply the saved start/end directly.
+    final previousStart = context.startLine;
+    final previousEnd = context.endLine;
+    _spanContext
+      ..startLine = previousEnd
+      ..endLine = previousEnd
+      ..previousEmpty = previousStart == previousEnd;
+  }
 
   @override
   void layout(
@@ -121,24 +160,72 @@ class KhmerText extends pw.Widget {
       );
     }
 
-    _effectiveShaper = _resolveShaper();
-    _effectiveLatinFont = _resolveLatinFont(context);
-
+    final latinFont = _resolveLatinFont(context);
     final maxWidth =
         constraints.hasBoundedWidth ? constraints.maxWidth : double.infinity;
 
-    final breaker = const KhmerLineBreaker();
-    final layoutResult = breaker.layout(
-      text: text,
-      shaper: _effectiveShaper,
-      fontSize: fontSize,
-      latinFont: _effectiveLatinFont,
-      maxWidth: maxWidth,
-      lineHeightFactor: lineHeightFactor ?? _effectiveStyle.height,
-    );
+    if (spanPages && !_spanLifecycleStarted) {
+      throw StateError(
+          'KhmerText(spanPages: true) must be a direct pw.MultiPage body child.');
+    }
 
-    _layout = layoutResult;
-    final naturalSize = PdfPoint(layoutResult.width, layoutResult.height);
+    // The span is always measured against the same page width and style.
+    // Cache the full logical layout once rather than reshaping the entire
+    // paragraph for every page and every MultiPage replay pass.
+    if (spanPages && _layout != null) {
+      if (!identical(_spanDocument, context.page.pdfDocument) ||
+          _spanWidth != maxWidth ||
+          _layout!.fontSize != fontSize ||
+          _spanHeightFactor != effectiveHeightFactor ||
+          _spanWeight != _effectiveStyle.fontWeight ||
+          !identical(_effectiveLatinFont, latinFont)) {
+        throw StateError(
+            'A spanning KhmerText requires a consistent document, width and font.');
+      }
+    } else {
+      _effectiveShaper = _resolveShaper();
+      _effectiveLatinFont = latinFont;
+      _layout = const KhmerLineBreaker().layout(
+        text: text,
+        shaper: _effectiveShaper,
+        fontSize: fontSize,
+        latinFont: latinFont,
+        maxWidth: maxWidth,
+        lineHeightFactor: effectiveHeightFactor,
+      );
+      if (spanPages) {
+        _spanDocument = context.page.pdfDocument;
+        _spanWidth = maxWidth;
+        _spanHeightFactor = effectiveHeightFactor;
+        _spanWeight = _effectiveStyle.fontWeight;
+      }
+    }
+
+    final layoutResult = _layout!;
+    var height = layoutResult.height;
+    if (spanPages) {
+      final remaining = layoutResult.lines.length - _spanContext.startLine;
+      final lineHeight = layoutResult.lineHeight;
+      if (!lineHeight.isFinite || lineHeight <= 0) {
+        throw StateError('KhmerText line height must be positive and finite.');
+      }
+      var count = remaining;
+      if (constraints.hasBoundedHeight &&
+          remaining * lineHeight > constraints.maxHeight) {
+        count = math.max(0, (constraints.maxHeight / lineHeight).floor());
+        // Floating-point rounding must not place a line outside the box.
+        if (count > 0 && count * lineHeight > constraints.maxHeight) count--;
+      }
+      if (remaining > 0 && count == 0 && _spanContext.previousEmpty) {
+        // No full line fits on two successive pages. Do not rely on
+        // MultiPage.maxPages (which is debug-only in some pdf versions).
+        throw StateError(
+            'A KhmerText line cannot fit on the available PDF page.');
+      }
+      _spanContext.endLine = _spanContext.startLine + count;
+      height = count * lineHeight;
+    }
+    final naturalSize = PdfPoint(layoutResult.width, height);
     box = PdfRect.fromPoints(PdfPoint.zero, constraints.constrain(naturalSize));
   }
 
@@ -147,6 +234,9 @@ class KhmerText extends pw.Widget {
     super.paint(context);
     final layout = _layout;
     if (layout == null || layout.lines.isEmpty) return;
+    final startLine = spanPages ? _spanContext.startLine : 0;
+    final endLine = spanPages ? _spanContext.endLine : layout.lines.length;
+    if (startLine == endLine) return;
 
     final effectiveKhmerFont = _resolveFont(context.page.pdfDocument);
     final latinFont =
@@ -158,12 +248,14 @@ class KhmerText extends pw.Widget {
 
     final unitsPerEm = _effectiveShaper.metrics.unitsPerEm;
 
-    for (int i = 0; i < layout.lines.length; i++) {
+    for (int i = startLine; i < endLine; i++) {
       final line = layout.lines[i];
       if (line.clusters.isEmpty) continue;
 
       final lineX = _calculateLineX(line.visualWidth);
-      final lineY = box!.top - (i * layout.lineHeight) - layout.baselineOffset;
+      final lineY = box!.top -
+          ((i - startLine) * layout.lineHeight) -
+          layout.baselineOffset;
 
       final visualRuns = line.getVisualRuns(unitsPerEm, latinFont: latinFont);
       double currentX = lineX;
@@ -247,4 +339,22 @@ class KhmerText extends pw.Widget {
         ? KhmerFontCache.getOrCreateBoldFont(document)
         : KhmerFontCache.getOrCreateFont(document);
   }
+}
+
+/// Snapshot of a logical paragraph fragment. The PDF engine first measures,
+/// then replays saved fragments when painting; never advance during paint.
+class _KhmerSpanContext extends pw.WidgetContext {
+  int startLine = 0;
+  int endLine = 0;
+  bool previousEmpty = false;
+
+  @override
+  void apply(covariant _KhmerSpanContext other) {
+    startLine = other.startLine;
+    endLine = other.endLine;
+    previousEmpty = other.previousEmpty;
+  }
+
+  @override
+  pw.WidgetContext clone() => _KhmerSpanContext()..apply(this);
 }
