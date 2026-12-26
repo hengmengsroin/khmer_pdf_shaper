@@ -2,6 +2,9 @@
 # Excludes development-only tools, CI configs, build artifacts, and internal test traces
 
 .github/
+.DS_Store
+build/
+coverage/
 tool/
 doc/api/
 test/fixtures/
@@ -14,5 +17,4 @@ test/fixtures/
 .flutter-plugins
 .flutter-plugins-dependencies
 *.log
-.DS_Store
 .idea/

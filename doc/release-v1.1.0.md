@@ -16,7 +16,7 @@ original UTF-16 newline offsets. The maintainer will publish manually.
 - [x] Release packaging regression reproduced and fixed: pub dry-run had
   included a 61 MB test cache (20 MB compressed archive) and detected Flutter's
   tracked example-analysis configuration migration. The `.pubignore` now
-  excludes generated directories throughout the repository; CI validates a
+  excludes generated directories throughout the repository. Validate a
   separate clean worktree at the tested commit rather than the mutated build
   workspace. Local archive-only verification excluded synthetic generated
   cache files and retained both audited fonts and runtime source.
