@@ -6,9 +6,20 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../layout/khmer_layout_model.dart';
 import '../layout/khmer_line_breaker.dart';
+import '../layout/khmer_text_typography.dart';
 import '../pdf/khmer_font_cache.dart';
 import '../pdf/khmer_pdf_font.dart';
 import '../shaper/battambang_shaper.dart';
+
+/// Controls how a limited text layout displays omitted content.
+enum KhmerTextOverflow {
+  /// Preserve the original horizontal behavior; [KhmerText.maxLines]
+  /// omits extra lines without a marker.
+  visible,
+
+  /// Show a measured ellipsis on a truncated or over-wide line.
+  ellipsis,
+}
 
 /// A `package:pdf` widget that lays out and renders correctly shaped Khmer,
 /// Latin, and mixed-script text in PDF documents.
@@ -57,7 +68,8 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
   ///
   /// Defaults to [pw.TextAlign.left]. Under LTR reading direction,
   /// [pw.TextAlign.start] aligns left and [pw.TextAlign.end] aligns right.
-  /// [pw.TextAlign.justify] falls back to left alignment in v1.
+  /// [pw.TextAlign.justify] expands existing internal U+0020 spaces on
+  /// wrapped, non-final paragraph lines. Unspaced lines remain left-aligned.
   final pw.TextAlign textAlign;
 
   /// Line height scaling factor.
@@ -70,6 +82,14 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
   /// not supported by the PDF engine's spanning protocol.
   final bool spanPages;
 
+  /// Optional positive line limit for the entire paragraph, across pages.
+  /// A fixed-height non-spanning box may further reduce the visible count.
+  final int? maxLines;
+
+  /// How to indicate omitted lines or a horizontally over-wide atomic token.
+  /// Default preserves existing non-ellipsized behavior.
+  final KhmerTextOverflow overflow;
+
   final KhmerPdfFont? _font;
   final ByteData? _fontBytes;
   final BattambangShaper? _shaper;
@@ -81,6 +101,8 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
     this.textAlign = pw.TextAlign.left,
     this.lineHeightFactor,
     this.spanPages = false,
+    this.maxLines,
+    this.overflow = KhmerTextOverflow.visible,
   })  : _font = null,
         _fontBytes = null,
         _shaper = null;
@@ -93,6 +115,8 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
     this.textAlign = pw.TextAlign.left,
     this.lineHeightFactor,
     this.spanPages = false,
+    this.maxLines,
+    this.overflow = KhmerTextOverflow.visible,
     KhmerPdfFont? font,
     ByteData? fontBytes,
     BattambangShaper? shaper,
@@ -143,6 +167,9 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
     pw.BoxConstraints constraints, {
     bool parentUsesSize = false,
   }) {
+    if (maxLines != null && maxLines! <= 0) {
+      throw ArgumentError.value(maxLines, 'maxLines', 'Must be positive.');
+    }
     final defaultStyle = pw.Theme.of(context).defaultTextStyle;
     _effectiveStyle = defaultStyle.merge(style);
     final fontSize = _effectiveStyle.fontSize ?? 12.0;
@@ -194,6 +221,33 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
         maxWidth: maxWidth,
         lineHeightFactor: effectiveHeightFactor,
       );
+      if (maxLines != null || overflow == KhmerTextOverflow.ellipsis) {
+        var limit = maxLines;
+        final natural = _layout!;
+        // Page height is a fragment constraint for a spanning widget, not
+        // a truncation constraint. A fixed box can instead limit whole lines.
+        if (!spanPages &&
+            constraints.hasBoundedHeight &&
+            natural.height > constraints.maxHeight) {
+          final lineHeight = natural.lineHeight;
+          if (!lineHeight.isFinite || lineHeight <= 0) {
+            throw StateError(
+                'KhmerText line height must be positive and finite.');
+          }
+          var fit = math.max(0, (constraints.maxHeight / lineHeight).floor());
+          if (fit > 0 && fit * lineHeight > constraints.maxHeight) fit--;
+          limit = limit == null ? fit : math.min(limit, fit);
+        }
+        _layout = limitKhmerLayout(
+          layout: natural,
+          source: text,
+          latinFont: latinFont!,
+          unitsPerEm: _effectiveShaper.metrics.unitsPerEm,
+          maxWidth: maxWidth,
+          maxLines: limit,
+          ellipsis: overflow == KhmerTextOverflow.ellipsis,
+        );
+      }
       if (spanPages) {
         _spanDocument = context.page.pdfDocument;
         _spanWidth = maxWidth;
@@ -226,7 +280,12 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
       _spanContext.endLine = _spanContext.startLine + count;
       height = count * lineHeight;
     }
-    final naturalSize = PdfPoint(layoutResult.width, height);
+    final justifyWidth = textAlign == pw.TextAlign.justify &&
+        constraints.hasBoundedWidth &&
+        layoutResult.lines.any(
+            (line) => !line.isParagraphEnd && line.justificationGapCount > 0);
+    final naturalSize =
+        PdfPoint(justifyWidth ? maxWidth : layoutResult.width, height);
     box = PdfRect.fromPoints(PdfPoint.zero, constraints.constrain(naturalSize));
   }
 
@@ -258,7 +317,14 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
           ((i - startLine) * layout.lineHeight) -
           layout.baselineOffset;
 
-      final visualRuns = line.getVisualRuns(unitsPerEm, latinFont: latinFont);
+      final gapCount = textAlign == pw.TextAlign.justify && !line.isParagraphEnd
+          ? line.justificationGapCount
+          : 0;
+      final extra = gapCount > 0 && box!.width > line.visualWidth
+          ? (box!.width - line.visualWidth) / gapCount
+          : 0.0;
+      final visualRuns = line.getVisualRuns(unitsPerEm,
+          latinFont: latinFont, extraSpaceWidth: extra);
       double currentX = lineX;
 
       for (final run in visualRuns) {
@@ -284,7 +350,7 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
             );
           }
         }
-        currentX += run.width;
+        currentX += run.width + run.extraSpaceAfter;
       }
     }
   }

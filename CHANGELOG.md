@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project follows [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Add space-based justification that keeps Khmer shaping clusters intact.
+- Add optional `maxLines` and `KhmerTextOverflow.ellipsis`, with safe ASCII product-code shortening, whole Khmer clusters, and fixed-height limits.
+- Retain existing behavior when neither option is specified.
+
 ## [1.1.0]
 
 - Add opt-in page spanning for long `KhmerText` paragraphs, preserving all complete wrapped lines and avoiding stalled pagination.

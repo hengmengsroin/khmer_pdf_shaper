@@ -145,6 +145,12 @@ run_gate "GATE D3" "Khmer Pagination Semantic Validation" \
     "dart run tool/pagination_preview.dart && python3 tool/validate_pagination_pdf.py"
 
 # ------------------------------------------------------------------------------
+# GATE D4 — Typography/Overflow Semantic Validation
+# ------------------------------------------------------------------------------
+run_gate "GATE D4" "Khmer Typography and Overflow PDF Validation" \
+    "dart run tool/typography_preview.dart && python3 tool/validate_typography_pdf.py"
+
+# ------------------------------------------------------------------------------
 # GATE E — Visual Parity & Layout Regression Gate
 # ------------------------------------------------------------------------------
 run_gate "GATE E" "Visual Parity & Layout Regression" \

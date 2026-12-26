@@ -23,6 +23,9 @@ class KhmerLayoutVisualRun {
   /// Visual advance width in PDF points.
   final double width;
 
+  /// Extra justification space after this run (not a synthetic character).
+  final double extraSpaceAfter;
+
   /// Advance width in font design units.
   final double advanceFontUnits;
 
@@ -45,6 +48,7 @@ class KhmerLayoutVisualRun {
     required this.kind,
     required this.text,
     required this.width,
+    this.extraSpaceAfter = 0.0,
     this.advanceFontUnits = 0.0,
     this.shapedRun,
     this.latinFont,
@@ -279,6 +283,9 @@ class KhmerLayoutLine {
   /// Distance from top of line box to baseline.
   final double baseline;
 
+  /// Explicit end of a paragraph, including the last wrapped line.
+  final bool isParagraphEnd;
+
   /// UTF-16 start offset in original source.
   final int sourceStart;
 
@@ -291,20 +298,35 @@ class KhmerLayoutLine {
     required this.totalWidth,
     required this.height,
     required this.baseline,
+    this.isParagraphEnd = true,
     required this.sourceStart,
     required this.sourceEnd,
   });
 
+  /// Number of existing internal breakable spaces available for justification.
+  /// Leading/trailing whitespace, ZWSP, NBSP and shaping clusters are excluded.
+  int get justificationGapCount {
+    final first = clusters.indexWhere((c) => !c.isWhitespace);
+    final last = clusters.lastIndexWhere((c) => !c.isWhitespace);
+    if (first < 0 || first >= last) return 0;
+    var count = 0;
+    for (var i = first + 1; i < last; i++) {
+      if (clusters[i].type == KhmerLayoutTokenType.space) count++;
+    }
+    return count;
+  }
+
   /// Groups clusters into contiguous [KhmerLayoutVisualRun]s separated by script kind.
+  /// When justified, split after existing internal spaces without inserting text.
   List<KhmerLayoutVisualRun> getVisualRuns(int unitsPerEm,
-      {PdfFont? latinFont}) {
+      {PdfFont? latinFont, double extraSpaceWidth = 0.0}) {
     final runs = <KhmerLayoutVisualRun>[];
     if (clusters.isEmpty) return runs;
 
     var currentClusters = <KhmerLayoutCluster>[];
     KhmerVisualRunKind? currentKind;
 
-    void flushRun() {
+    void flushRun({double extraAfter = 0.0}) {
       if (currentClusters.isEmpty || currentKind == null) return;
       final text = currentClusters.map((c) => c.text).join();
       final width = currentClusters.fold(0.0, (sum, c) => sum + c.width);
@@ -340,6 +362,7 @@ class KhmerLayoutLine {
           width: width,
           advanceFontUnits: adv,
           latinFont: latinFont,
+          extraSpaceAfter: extraAfter,
           sourceStart: start,
           sourceEnd: end,
           clusters: List.of(currentClusters),
@@ -348,7 +371,13 @@ class KhmerLayoutLine {
       currentClusters = [];
     }
 
-    for (final c in clusters) {
+    final first =
+        extraSpaceWidth > 0 ? clusters.indexWhere((c) => !c.isWhitespace) : -1;
+    final last = extraSpaceWidth > 0
+        ? clusters.lastIndexWhere((c) => !c.isWhitespace)
+        : -1;
+    for (var i = 0; i < clusters.length; i++) {
+      final c = clusters[i];
       if (!c.isVisible) continue; // Skip invisible ZWSP in visual runs
 
       final kind = (c.type == KhmerLayoutTokenType.khmer)
@@ -360,6 +389,12 @@ class KhmerLayoutLine {
       }
       currentKind = kind;
       currentClusters.add(c);
+      if (extraSpaceWidth > 0 &&
+          i > first &&
+          i < last &&
+          c.type == KhmerLayoutTokenType.space) {
+        flushRun(extraAfter: extraSpaceWidth);
+      }
     }
     flushRun();
 
