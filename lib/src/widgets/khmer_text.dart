@@ -125,11 +125,12 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
   }
 
   @override
-  void restoreContext(covariant _KhmerSpanContext context) {
+  void restoreContext(pw.WidgetContext context) {
     // MultiPage advances the continuation only after committing a fragment.
     // Its post-processing passes instead apply the saved start/end directly.
-    final previousStart = context.startLine;
-    final previousEnd = context.endLine;
+    final saved = context as _KhmerSpanContext;
+    final previousStart = saved.startLine;
+    final previousEnd = saved.endLine;
     _spanContext
       ..startLine = previousEnd
       ..endLine = previousEnd

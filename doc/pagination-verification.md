@@ -24,12 +24,12 @@ harness (only flutter_test imports were exchanged for package:test).
 New 8 tests cover opt-in backwards compatibility, exact 80-row ordering,
 zero remaining space, independent Regular/Bold paragraphs, blank lines and
 CRLF, impossible page, Page misuse, unbroken wrapped paragraph, exact page fit.
-Analyzer reported no issues on runtime and new pagination tests.
+Analyzer reported no issues on the full runtime and tests with the actual flutter_lints 6.0.0 configuration. The initial pagination CI detected a private context type in the public override; the override now accepts the public pw.WidgetContext and casts internally, preserving encapsulation and the upstream signature.
 
 Independent `tool/validate_pagination_pdf.py` checks the actual 10-page PDF,
 not layout state: every one of 80 Khmer lines appears once in exact order,
 and preceding/following content, header and footer are preserved.
-Both pdf versions pass. The existing Regular/Bold PDF extraction gate and
+Both pdf versions pass. All legacy pypdf (203 exact, 3 documented differences), PDFPlumber (178 exact, 28 spatial spacing differences, zero corrupted characters) and FontTools checks also passed. The existing Regular/Bold PDF extraction gate and
 2,022 HarfBuzz oracle comparisons remain in the release gates.
 
 The earlier PR run Linux analyzer failed solely on an upstream deprecation
