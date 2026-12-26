@@ -111,7 +111,7 @@ pw.Container(
 )
 ```
 
-### 3. Text Alignment
+### 3. Text Alignment and Overflow
 
 Supports standard horizontal text alignments:
 
@@ -120,6 +120,32 @@ KhmerText('សួស្តី Left', textAlign: pw.TextAlign.left)
 KhmerText('សួស្តី Center', textAlign: pw.TextAlign.center)
 KhmerText('សួស្តី Right', textAlign: pw.TextAlign.right)
 ```
+
+For wrapped paragraphs, `pw.TextAlign.justify` expands only existing
+internal breakable spaces. Last lines of paragraphs, non-breaking spaces,
+zero-width spaces, and unspaced Khmer clusters are not stretched.
+
+For compact labels and table cells, use a line limit and optional ellipsis:
+
+```dart
+pw.Container(
+  width: 120,
+  child: KhmerText(
+    'ផលិតផល ABC-12345678901234567890',
+    maxLines: 2,
+    overflow: KhmerTextOverflow.ellipsis,
+  ),
+)
+```
+
+`maxLines` limits the whole paragraph, including when spanning pages. In
+a bounded non-spanning box, the opt-in limit or ellipsis also respects the
+available height. Ellipsis preserves complete Khmer shaping clusters; a
+printable ASCII product code can be shortened at a character boundary.
+Other non-Khmer tokens remain atomic. If the marker cannot fit, the layout
+emits no text for that line. Selectable PDF text contains only rendered
+content, not the omitted source. Without these options, previous fixed-layout
+behavior is unchanged.
 
 ### 4. MultiPage Document Support
 
@@ -177,7 +203,7 @@ its column (the preexisting wrapping limitation).
 | `font` (Latin / Numbers) | ✅ | ✅ | Configurable via `pw.TextStyle.font` |
 | `font` (Khmer) | ❌ | ✅ | Bundled Battambang Regular or Bold automatically embedded |
 | `textAlign` (`left`, `center`, `right`) | ✅ | ✅ | Fully supported |
-| `textAlign` (`justify`) | ✅ | ⚠️ | Falls back to left alignment in v1 |
+| `textAlign` (`justify`) | ✅ | ✅ | Expands existing internal spaces on nonfinal wrapped lines |
 | Cluster-safe wrapping | ❌ | ✅ | Wraps at Space, ZWSP, or cluster boundaries |
 | Explicit newlines (`\n`) | ✅ | ✅ | Preserved and split correctly |
 | Mixed Khmer / Latin / Numbers | ❌ | ✅ | Automatic segmentation & baseline alignment |
@@ -203,7 +229,7 @@ When rendering `សួស្តី` (`U+179F U+17BD U+179F U+17D2 U+178F U+17B8`
 - **Bundled Font Contract:** Only the exact audited Battambang Regular and Bold artifacts are supported. Arbitrary custom Khmer fonts are not supported.
 - **Font Selection Semantics:** `style.font` applies to non-Khmer text runs only (Latin, numbers, punctuation); it does not alter the Khmer shaping font.
 - **Text Direction:** Only Left-to-Right (LTR) reading direction is supported. Bidirectional (bidi) and Right-to-Left (RTL) text are not supported.
-- **Layout & Typography:** No text justification (`textAlign: justify` falls back to left alignment), no rich inline spans (`pw.RichText`), and no `maxLines`/`overflow: ellipsis`.
+- **Layout & Typography:** Space-based justification and optional line limits/ellipsis are supported. Rich inline spans (`pw.RichText`) are not yet supported. Khmer without spaces remains left-aligned when justification has no gaps.
 - **Word Segmentation:** Cluster-safe wrapping breaks between legal layout units (`SPACE`, `ZWSP`) or between valid shaping clusters when unspaced. It does not perform dictionary-based Khmer word segmentation.
 - **Cross-Page Spanning:** Opt-in `spanPages: true` supports direct `pw.MultiPage` body children. Nested table/row/column spanning is not supported; the default remains non-spanning.
 - **Unsupported Characters:** Unsupported non-Khmer characters (e.g. emojis, Cyrillic, Arabic) deterministically fall back to `'?'` under the default Latin Type1 font. For non-Latin scripts, supply a Unicode-capable `PdfFont` in `style.font`.

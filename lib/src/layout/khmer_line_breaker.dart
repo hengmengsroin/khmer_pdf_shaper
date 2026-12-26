@@ -274,7 +274,9 @@ class KhmerLineBreaker {
     }
 
     if (!maxWidth.isFinite) {
-      return [_createLine(clusters, lineHeight, baselineOffset)];
+      return [
+        _createLine(clusters, lineHeight, baselineOffset, isParagraphEnd: true)
+      ];
     }
 
     final lines = <KhmerLayoutLine>[];
@@ -321,7 +323,8 @@ class KhmerLineBreaker {
     }
 
     if (currentLineClusters.isNotEmpty) {
-      lines.add(_createLine(currentLineClusters, lineHeight, baselineOffset));
+      lines.add(_createLine(currentLineClusters, lineHeight, baselineOffset,
+          isParagraphEnd: true));
     }
 
     return lines;
@@ -343,8 +346,9 @@ class KhmerLineBreaker {
   static KhmerLayoutLine _createLine(
     List<KhmerLayoutCluster> clusters,
     double lineHeight,
-    double baselineOffset,
-  ) {
+    double baselineOffset, {
+    bool isParagraphEnd = false,
+  }) {
     if (clusters.isEmpty) {
       return KhmerLayoutLine(
         clusters: const [],
@@ -382,6 +386,7 @@ class KhmerLineBreaker {
       baseline: baselineOffset,
       sourceStart: clusters.first.sourceStart,
       sourceEnd: clusters.last.sourceEnd,
+      isParagraphEnd: isParagraphEnd,
     );
   }
 }
