@@ -4,14 +4,17 @@ This package bundles and distributes the following third-party assets under thei
 
 ---
 
-## 1. Battambang Font (Battambang-Regular.ttf)
+## 1. Battambang Font (Battambang-Regular.ttf and Battambang-Bold.ttf)
 
 - **Font Family**: Battambang
-- **Style**: Regular (Version 8.002)
+- **Styles**: Regular and Bold (Version 8.002)
 - **Author / Designer**: Danh Hong (http://www.nextspell.com)
 - **Copyright**: Copyright 2019 The Battambang Khmer Project Authors (https://github.com/danhhong/Battambang)
 - **License**: SIL Open Font License, Version 1.1 (OFL-1.1)
 - **Exact SHA-256**: `c7d867c7d4e8371f23678bd12cd1700cab1e4e37ec2860eb439766142b240bd9`
+
+- **Bold SHA-256**: `4cd10f7a56a7d9d1fb4184b2219821f8ad6f425be290243ef73c4ef3a80c86ff`
+- **Bold source**: [Google Fonts pinned release](https://github.com/google/fonts/blob/4f5dbdb58/ofl/battambang/Battambang-Bold.ttf), 8.002, unmodified.
 
 ### SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
 

@@ -133,6 +133,12 @@ else
 fi
 
 # ------------------------------------------------------------------------------
+# GATE D2 — Mixed-Weight PDF Semantic and Embedded Font Gate
+# ------------------------------------------------------------------------------
+run_gate "GATE D2" "Regular/Bold PDF Extraction and Font Validation" \
+    "dart run tool/bold_preview.dart && python3 tool/validate_bold_pdf.py"
+
+# ------------------------------------------------------------------------------
 # GATE E — Visual Parity & Layout Regression Gate
 # ------------------------------------------------------------------------------
 run_gate "GATE E" "Visual Parity & Layout Regression" \

@@ -72,6 +72,12 @@ class KhmerLineBreaker {
 
     for (int pIndex = 0; pIndex < paragraphs.length; pIndex++) {
       final paragraph = paragraphs[pIndex];
+      final paragraphEnd = currentSourceOffset + paragraph.length;
+      // Paragraphs are normalized for layout, but offsets refer to the
+      // original UTF-16 string. CRLF occupies two code units, not one.
+      final nextSourceOffset = paragraphEnd == text.length
+          ? paragraphEnd
+          : paragraphEnd + (text.startsWith('\r\n', paragraphEnd) ? 2 : 1);
       final paragraphTokens = KhmerRunSegmenter.segmentParagraph(
         paragraph,
         currentSourceOffset,
@@ -88,7 +94,7 @@ class KhmerLineBreaker {
           sourceStart: currentSourceOffset,
           sourceEnd: currentSourceOffset,
         ));
-        currentSourceOffset += 1;
+        currentSourceOffset = nextSourceOffset;
         continue;
       }
 
@@ -233,7 +239,7 @@ class KhmerLineBreaker {
       );
       allLines.addAll(wrappedLines);
 
-      currentSourceOffset += paragraph.length + 1;
+      currentSourceOffset = nextSourceOffset;
     }
 
     double maxVisualWidth = 0.0;
@@ -279,31 +285,31 @@ class KhmerLineBreaker {
     for (int i = 0; i < clusters.length; i++) {
       final cluster = clusters[i];
 
-      if (currentLineClusters.isNotEmpty &&
-          (currentLineWidth + cluster.width > maxWidth)) {
+      // Recheck the pending cluster after taking a preferred break:
+      // the suffix left on the next line plus this cluster may still
+      // exceed maxWidth. Each iteration emits at least one cluster.
+      // A single oversized atomic cluster is allowed to occupy one line.
+      while (currentLineClusters.isNotEmpty &&
+          currentLineWidth + cluster.width > maxWidth) {
         if (lastBreakOpportunityIndex >= 0) {
           final lineItems = currentLineClusters.sublist(
             0,
             lastBreakOpportunityIndex + 1,
           );
-          final remaining = currentLineClusters.sublist(
-            lastBreakOpportunityIndex + 1,
-          );
-
           lines.add(_createLine(lineItems, lineHeight, baselineOffset));
 
-          currentLineClusters = [...remaining, cluster];
+          currentLineClusters = currentLineClusters.sublist(
+            lastBreakOpportunityIndex + 1,
+          );
           currentLineWidth = _calculateTotalWidth(currentLineClusters);
           lastBreakOpportunityIndex =
               _findLastBreakOpportunity(currentLineClusters);
-          continue;
         } else {
           lines.add(
               _createLine(currentLineClusters, lineHeight, baselineOffset));
-          currentLineClusters = [cluster];
-          currentLineWidth = cluster.width;
-          lastBreakOpportunityIndex = cluster.isBreakOpportunity ? 0 : -1;
-          continue;
+          currentLineClusters = [];
+          currentLineWidth = 0.0;
+          lastBreakOpportunityIndex = -1;
         }
       }
 

@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import '../font/battambang_font_data.dart';
+import '../font/battambang_bold_font_data.dart';
+import '../font/font_binary_validator.dart';
 import '../shaper/battambang_shaper.dart';
 import 'khmer_pdf_font.dart';
 
@@ -9,7 +11,10 @@ class KhmerFontCache {
   KhmerFontCache._();
 
   static final Expando<KhmerPdfFont> _documentFonts = Expando<KhmerPdfFont>();
+  static final Expando<KhmerPdfFont> _documentBoldFonts =
+      Expando<KhmerPdfFont>();
   static BattambangShaper? _cachedBattambangShaper;
+  static BattambangShaper? _cachedBoldShaper;
 
   /// Returns the bundled Battambang font bytes (decoded once and cached in memory).
   static Uint8List get bundledFontBytes => getBundledBattambangBytes();
@@ -23,9 +28,21 @@ class KhmerFontCache {
     return BattambangShaper.fromBytes(bytes);
   }
 
+  /// Lazily initializes the independent bold shaper with its own metrics.
+  static BattambangShaper getOrCreateBoldShaper() => _cachedBoldShaper ??=
+      BattambangShaper.fromBytes(getBundledBattambangBoldBytes());
+
   /// Returns or creates a document-scoped [KhmerPdfFont] strictly tied to [document].
   static KhmerPdfFont getOrCreateFont(PdfDocument document,
       [ByteData? fontBytes]) {
+    if (fontBytes != null) {
+      final bytes = fontBytes.buffer
+          .asUint8List(fontBytes.offsetInBytes, fontBytes.lengthInBytes);
+      if (FontBinaryValidator.identifySupportedFont(bytes) ==
+          BattambangFace.bold) {
+        return getOrCreateBoldFont(document);
+      }
+    }
     var font = _documentFonts[document];
     if (font == null) {
       final bytes = fontBytes ?? ByteData.sublistView(bundledFontBytes);
@@ -34,4 +51,11 @@ class KhmerFontCache {
     }
     return font;
   }
+
+  /// Each document has a separate bold CID registry and subset.
+  static KhmerPdfFont getOrCreateBoldFont(PdfDocument document) =>
+      _documentBoldFonts[document] ??= KhmerPdfFont(
+        document,
+        ByteData.sublistView(getBundledBattambangBoldBytes()),
+      );
 }

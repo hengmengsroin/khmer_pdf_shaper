@@ -1,3 +1,11 @@
+## Unreleased
+
+- Add real Battambang Bold via `pw.TextStyle.fontWeight`, preserving Regular as the default.
+- Keep independent font metrics and CID subsets for each face.
+- Fix mixed-script overflow after wrapping at a preferred break.
+- Preserve original UTF-16 source offsets across CRLF, CR and LF.
+- Add independently generated HarfBuzz Bold oracle coverage for all 1,011 existing shaping cases.
+
 # Changelog
 
 All notable changes to this project will be documented in this file.

@@ -12,7 +12,10 @@ Uint8List? _cachedBattambangBytes;
 Uint8List getBundledBattambangBytes() {
   if (_cachedBattambangBytes != null) return _cachedBattambangBytes!;
   final decoded = base64Decode(_kBattambangBase64);
-  FontBinaryValidator.verifySupportedFont(decoded);
+  FontBinaryValidator.verifySupportedFont(
+    decoded,
+    expectedFace: BattambangFace.regular,
+  );
   _cachedBattambangBytes = decoded;
   return decoded;
 }
