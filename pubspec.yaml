@@ -32,3 +32,6 @@ flutter:
   assets:
     - assets/fonts/Battambang-Regular.ttf
     - assets/fonts/Battambang-Bold.ttf
+    - assets/fonts/Siemreap-Regular.ttf
+    - assets/fonts/Siemreap-Bold.ttf
+    - assets/fonts/Siemreap-OFL.txt

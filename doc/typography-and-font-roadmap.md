@@ -58,6 +58,8 @@ are reference points. Dictionary quality cannot be assumed.
 
 ## F1 — audited Khmer font selection
 
+Canonical designer Siemreap Regular and Bold are now candidates, with an explicit selector and separately verified exact artifacts. See [Siemreap font audit](siemreap-regular-audit.md). Other fonts remain research-only.
+
 Keep `style.font` as the backwards-compatible non-Khmer face selection.
 Introduce a distinct Khmer face configuration and audit static font binaries,
 one family/weight at a time. Start with a widely used Khmer font only after

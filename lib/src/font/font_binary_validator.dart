@@ -33,6 +33,25 @@ class FontBinaryValidator {
   static const String battambangBoldSha256 =
       '4cd10f7a56a7d9d1fb4184b2219821f8ad6f425be290243ef73c4ef3a80c86ff';
 
+  /// Exact unmodified Siemreap Regular v8.00 from the designer's OFL revision.
+  static const String siemreapRegularSha256 =
+      'e6582234923d0274ddad612c74ffb8795f33bfe31ca58381b9713913f47a6c7b';
+
+  static const String siemreapBoldSha256 =
+      'c30449b67a5cc6fba9d8d67912c88bd3b6f464dda1c89aa745ed126f090246d4';
+
+  /// Separate allowlist: legacy Battambang validation remains unchanged.
+  static void verifySiemreap(Uint8List bytes, {required bool bold}) {
+    final actual = sha256.convert(bytes).toString();
+    final expected = bold ? siemreapBoldSha256 : siemreapRegularSha256;
+    if (actual != expected) {
+      throw UnsupportedFontException(
+          'Unsupported Siemreap ${bold ? 'Bold' : 'Regular'} artifact.',
+          expectedHash: expected,
+          actualHash: actual);
+    }
+  }
+
   /// Verifies that [bytes] matches an exact supported Battambang font artifact.
   /// Throws [UnsupportedFontException] if the hash does not match or bytes are empty.
   static void verifySupportedFont(
