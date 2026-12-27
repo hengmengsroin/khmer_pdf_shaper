@@ -10,13 +10,14 @@ import '../khmer/khmer_preprocessor.dart';
 import 'positioned_glyph.dart';
 import 'shaped_run.dart';
 
-/// OpenType GSUB shaper for the exact bundled Battambang Regular and Bold artifacts.
+/// OpenType GSUB shaper for exact audited Battambang and Siemreap artifacts.
 class BattambangShaper {
   final OpenTypeFont font;
   final CmapTable cmap;
   final MetricsTable metrics;
   final GsubTable gsub;
   final int spaceGlyphId;
+  final bool isSiemreap;
 
   BattambangShaper._({
     required this.font,
@@ -24,6 +25,7 @@ class BattambangShaper {
     required this.metrics,
     required this.gsub,
     required this.spaceGlyphId,
+    required this.isSiemreap,
   });
 
   /// Creates and initializes a [BattambangShaper] from [fontBytes].
@@ -31,7 +33,18 @@ class BattambangShaper {
   factory BattambangShaper.fromBytes(Uint8List fontBytes) {
     // 1. Verify font contract
     FontBinaryValidator.verifySupportedFont(fontBytes);
+    return BattambangShaper._parse(fontBytes, isSiemreap: false);
+  }
 
+  /// Internal audited Siemreap face, with independent weight hash validation.
+  factory BattambangShaper.fromSiemreapBytes(Uint8List fontBytes,
+      {bool bold = false}) {
+    FontBinaryValidator.verifySiemreap(fontBytes, bold: bold);
+    return BattambangShaper._parse(fontBytes, isSiemreap: true);
+  }
+
+  factory BattambangShaper._parse(Uint8List fontBytes,
+      {required bool isSiemreap}) {
     // 2. Parse OpenType table directory
     final font = OpenTypeFont.parse(fontBytes);
 
@@ -58,6 +71,7 @@ class BattambangShaper {
       metrics: metrics,
       gsub: gsub,
       spaceGlyphId: spaceGid != 0 ? spaceGid : 259,
+      isSiemreap: isSiemreap,
     );
   }
 
@@ -98,6 +112,11 @@ class BattambangShaper {
         advance = metrics.advanceWidthForGlyph(finalGid).toDouble();
       }
 
+      if (isSiemreap && finalGid == 0) {
+        throw UnsupportedFontException(
+            'Siemreap cannot represent the Khmer cluster at UTF-16 offset '
+            '${glyph.sourceStart}. Use valid Khmer text or select Battambang.');
+      }
       positionedGlyphs.add(PositionedGlyph(
         glyphId: finalGid,
         xAdvance: advance,

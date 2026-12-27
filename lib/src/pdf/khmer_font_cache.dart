@@ -3,6 +3,8 @@ import 'package:pdf/pdf.dart';
 import '../font/battambang_font_data.dart';
 import '../font/battambang_bold_font_data.dart';
 import '../font/font_binary_validator.dart';
+import '../font/siemreap_font_data.dart';
+import '../font/siemreap_bold_font_data.dart';
 import '../shaper/battambang_shaper.dart';
 import 'khmer_pdf_font.dart';
 
@@ -15,6 +17,34 @@ class KhmerFontCache {
       Expando<KhmerPdfFont>();
   static BattambangShaper? _cachedBattambangShaper;
   static BattambangShaper? _cachedBoldShaper;
+  static final Expando<KhmerPdfFont> _documentSiemreapFonts =
+      Expando<KhmerPdfFont>();
+  static BattambangShaper? _cachedSiemreapShaper;
+
+  static BattambangShaper getOrCreateSiemreapShaper() =>
+      _cachedSiemreapShaper ??=
+          BattambangShaper.fromSiemreapBytes(getBundledSiemreapBytes());
+
+  static KhmerPdfFont getOrCreateSiemreapFont(PdfDocument document) =>
+      _documentSiemreapFonts[document] ??= KhmerPdfFont(
+        document,
+        ByteData.sublistView(getBundledSiemreapBytes()),
+      );
+
+  static final Expando<KhmerPdfFont> _documentSiemreapBoldFonts =
+      Expando<KhmerPdfFont>();
+  static BattambangShaper? _cachedSiemreapBoldShaper;
+
+  static BattambangShaper getOrCreateSiemreapBoldShaper() =>
+      _cachedSiemreapBoldShaper ??= BattambangShaper.fromSiemreapBytes(
+          getBundledSiemreapBoldBytes(),
+          bold: true);
+
+  static KhmerPdfFont getOrCreateSiemreapBoldFont(PdfDocument document) =>
+      _documentSiemreapBoldFonts[document] ??= KhmerPdfFont(
+        document,
+        ByteData.sublistView(getBundledSiemreapBoldBytes()),
+      );
 
   /// Returns the bundled Battambang font bytes (decoded once and cached in memory).
   static Uint8List get bundledFontBytes => getBundledBattambangBytes();

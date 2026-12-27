@@ -6,10 +6,15 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../layout/khmer_layout_model.dart';
 import '../layout/khmer_line_breaker.dart';
+import '../layout/khmer_line_metrics.dart';
 import '../layout/khmer_text_typography.dart';
 import '../pdf/khmer_font_cache.dart';
 import '../pdf/khmer_pdf_font.dart';
 import '../shaper/battambang_shaper.dart';
+
+/// Audited Khmer font family; Battambang remains the compatible default.
+/// Siemreap supports the exact audited Regular and Bold faces.
+enum KhmerFontFamily { battambang, siemreap }
 
 /// Controls how a limited text layout displays omitted content.
 enum KhmerTextOverflow {
@@ -25,7 +30,7 @@ enum KhmerTextOverflow {
 /// Latin, and mixed-script text in PDF documents.
 ///
 /// ### Font Contract & Shaping
-/// Khmer text runs are shaped using the bundled Battambang Regular or Bold face
+/// Khmer text runs use the audited family (Battambang by default) and Regular or Bold face
 /// OpenType shaping engine and embedded with document-scoped CID/ToUnicode
 /// structures ensuring visual rendering fidelity, copy-paste extraction,
 /// and PDF searchability.
@@ -53,6 +58,8 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
   /// Text string to render.
   final String text;
 
+  final KhmerFontFamily khmerFontFamily;
+
   /// Optional typography styling.
   ///
   /// Supported properties:
@@ -60,7 +67,7 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
   /// - [pw.TextStyle.color]: fill color of the text.
   /// - [pw.TextStyle.font]: font used for non-Khmer (Latin/numeric/punctuation) runs.
   ///   Note: `style.font` does NOT replace the Khmer shaping font.
-  /// - [pw.TextStyle.fontWeight]: selects bundled Battambang Regular or Bold.
+  /// - [pw.TextStyle.fontWeight]: selects the authentic Regular or Bold face of the chosen Khmer family.
   /// - [pw.TextStyle.height]: line height factor (if [lineHeightFactor] is not provided).
   final pw.TextStyle? style;
 
@@ -98,6 +105,7 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
   KhmerText(
     this.text, {
     this.style,
+    this.khmerFontFamily = KhmerFontFamily.battambang,
     this.textAlign = pw.TextAlign.left,
     this.lineHeightFactor,
     this.spanPages = false,
@@ -120,7 +128,8 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
     KhmerPdfFont? font,
     ByteData? fontBytes,
     BattambangShaper? shaper,
-  })  : _font = font,
+  })  : khmerFontFamily = KhmerFontFamily.battambang,
+        _font = font,
         _fontBytes = fontBytes,
         _shaper = shaper;
 
@@ -213,7 +222,12 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
     } else {
       _effectiveShaper = _resolveShaper();
       _effectiveLatinFont = latinFont;
-      _layout = const KhmerLineBreaker().layout(
+      final breaker = khmerFontFamily == KhmerFontFamily.siemreap
+          ? const KhmerLineBreaker(
+              lineMetrics: KhmerLineMetrics(
+                  fontAscent: 2150, fontDescent: -1050, unitsPerEm: 2048))
+          : const KhmerLineBreaker();
+      _layout = breaker.layout(
         text: text,
         shaper: _effectiveShaper,
         fontSize: fontSize,
@@ -380,6 +394,11 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
   }
 
   BattambangShaper _resolveShaper() {
+    if (khmerFontFamily == KhmerFontFamily.siemreap) {
+      return _effectiveStyle.fontWeight == pw.FontWeight.bold
+          ? KhmerFontCache.getOrCreateSiemreapBoldShaper()
+          : KhmerFontCache.getOrCreateSiemreapShaper();
+    }
     if (_shaper != null) return _shaper!;
     if (_fontBytes != null) {
       final uint8 = _fontBytes!.buffer.asUint8List(
@@ -398,6 +417,11 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
   }
 
   KhmerPdfFont _resolveFont(PdfDocument document) {
+    if (khmerFontFamily == KhmerFontFamily.siemreap) {
+      return _effectiveStyle.fontWeight == pw.FontWeight.bold
+          ? KhmerFontCache.getOrCreateSiemreapBoldFont(document)
+          : KhmerFontCache.getOrCreateSiemreapFont(document);
+    }
     if (_font != null) return _font!;
     if (_fontBytes != null) {
       return KhmerFontCache.getOrCreateFont(document, _fontBytes!);

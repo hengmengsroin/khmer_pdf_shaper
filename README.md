@@ -78,7 +78,7 @@ KhmerText(
 )
 ```
 
-> **Note on `pw.TextStyle.font`:** `style.font` sets the font for non-Khmer runs (Latin letters, numbers, punctuation). Khmer runs use the bundled Battambang Regular or Bold face selected by `fontWeight`.
+> **Note on `pw.TextStyle.font`:** `style.font` sets the font for non-Khmer runs (Latin letters, numbers, punctuation). Khmer runs use the audited family selected by `khmerFontFamily` (Battambang by default) and the authentic face selected by `fontWeight`.
 
 ### Real Khmer Bold
 
@@ -203,7 +203,7 @@ its column (the preexisting wrapping limitation).
 | `fontSize` | ✅ | ✅ | Fully supported (must be > 0) |
 | `color` | ✅ | ✅ | Fill color applied to all runs |
 | `font` (Latin / Numbers) | ✅ | ✅ | Configurable via `pw.TextStyle.font` |
-| `font` (Khmer) | ❌ | ✅ | Bundled Battambang Regular or Bold automatically embedded |
+| `font` (Khmer) | ❌ | ✅ | Default Battambang or explicit audited Siemreap face embedded |
 | `textAlign` (`left`, `center`, `right`) | ✅ | ✅ | Fully supported |
 | `textAlign` (`justify`) | ✅ | ✅ | Expands existing internal spaces on nonfinal wrapped lines |
 | Cluster-safe wrapping | ❌ | ✅ | Wraps at Space, ZWSP, or cluster boundaries |
@@ -229,7 +229,7 @@ When rendering `សួស្តី` (`U+179F U+17BD U+179F U+17D2 U+178F U+17B8`
 
 ## ⚠️ Scope & Limitations (v1.2.0)
 
-- **Bundled Font Contract:** Only the exact audited Battambang Regular and Bold artifacts are supported. Arbitrary custom Khmer fonts are not supported.
+- **Bundled Font Contract:** Only the exact audited Battambang and canonical Siemreap Regular/Bold artifacts are supported. Arbitrary custom Khmer fonts are not supported.
 - **Font Selection Semantics:** `style.font` applies to non-Khmer text runs only (Latin, numbers, punctuation); it does not alter the Khmer shaping font.
 - **Text Direction:** Only Left-to-Right (LTR) reading direction is supported. Bidirectional (bidi) and Right-to-Left (RTL) text are not supported.
 - **Layout & Typography:** Space-based justification and optional line limits/ellipsis are supported. Rich inline spans (`pw.RichText`) are not yet supported. Khmer without spaces remains left-aligned when justification has no gaps.
@@ -243,3 +243,17 @@ When rendering `សួស្តី` (`U+179F U+17BD U+179F U+17D2 U+178F U+17B8`
 
 - **Software**: `khmer_pdf_shaper` is released under the [MIT License](LICENSE).
 - **Battambang Font**: Bundled `Battambang-Regular.ttf` is licensed under the [SIL Open Font License, Version 1.1](THIRD_PARTY_NOTICES.md) (Copyright 2019 The Battambang Khmer Project Authors, designed by Danh Hong). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full license terms.
+
+
+### Optional Siemreap Regular and Bold
+
+Select the audited designer's Siemreap family (SIL OFL 1.1) explicitly:
+
+```dart
+KhmerText(
+  'វិក្កយបត្រ 123',
+  khmerFontFamily: KhmerFontFamily.siemreap,
+)
+```
+
+The default remains Battambang Regular/Bold. `style.font` still only changes non-Khmer runs. Use `style: pw.TextStyle(fontWeight: pw.FontWeight.bold)` for the authentic independently audited Siemreap Bold. Both exact Siemreap artifacts lack a dotted-circle glyph and selected obsolete symbols; unsupported Khmer clusters raise a descriptive error rather than silently emitting missing or corrupt glyphs. Choose Battambang explicitly for an alternative. See [font audit](doc/siemreap-regular-audit.md).

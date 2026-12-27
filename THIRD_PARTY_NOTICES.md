@@ -52,3 +52,12 @@ This license becomes null and void if any of the above conditions are not met.
 
 #### DISCLAIMER
 THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
+
+## 2. Siemreap Regular and Bold (audited optional family)
+
+- Designer: Danh Hong (nextspell.com); copyright 2010 Danh Hong.
+- Exact unmodified artifact: [Siemreap-Regular.ttf at cdb13f1666da779d77e0036f22eea35e97cbb69e](https://github.com/danhhong/Siemreap/blob/cdb13f1666da779d77e0036f22eea35e97cbb69e/Siemreap-Regular.ttf).
+- SHA-256: `e6582234923d0274ddad612c74ffb8795f33bfe31ca58381b9713913f47a6c7b`.
+- [Siemreap-Bold.ttf](https://github.com/danhhong/Siemreap/blob/cdb13f1666da779d77e0036f22eea35e97cbb69e/Siemreap-Bold.ttf) SHA-256: `c30449b67a5cc6fba9d8d67912c88bd3b6f464dda1c89aa745ed126f090246d4`.
+- Version 8.00 (Regular January 22, 2021, Bold March 1, 2021), SIL OFL 1.1 with Reserved Font Name Siemreap.
+- The exact upstream OFL notice accompanies the font at `assets/fonts/Siemreap-OFL.txt`.
