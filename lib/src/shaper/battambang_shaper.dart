@@ -10,7 +10,7 @@ import '../khmer/khmer_preprocessor.dart';
 import 'positioned_glyph.dart';
 import 'shaped_run.dart';
 
-/// OpenType GSUB shaper for exact audited Battambang and Siemreap artifacts.
+/// OpenType GSUB shaper for exact audited Battambang, Siemreap and Moul artifacts.
 class BattambangShaper {
   final OpenTypeFont font;
   final CmapTable cmap;
@@ -18,6 +18,7 @@ class BattambangShaper {
   final GsubTable gsub;
   final int spaceGlyphId;
   final bool isSiemreap;
+  final bool isMoul;
 
   BattambangShaper._({
     required this.font,
@@ -26,6 +27,7 @@ class BattambangShaper {
     required this.gsub,
     required this.spaceGlyphId,
     required this.isSiemreap,
+    required this.isMoul,
   });
 
   /// Creates and initializes a [BattambangShaper] from [fontBytes].
@@ -43,8 +45,14 @@ class BattambangShaper {
     return BattambangShaper._parse(fontBytes, isSiemreap: true);
   }
 
+  /// Internal audited Moul face.
+  factory BattambangShaper.fromMoulBytes(Uint8List fontBytes) {
+    FontBinaryValidator.verifyMoul(fontBytes);
+    return BattambangShaper._parse(fontBytes, isSiemreap: false, isMoul: true);
+  }
+
   factory BattambangShaper._parse(Uint8List fontBytes,
-      {required bool isSiemreap}) {
+      {required bool isSiemreap, bool isMoul = false}) {
     // 2. Parse OpenType table directory
     final font = OpenTypeFont.parse(fontBytes);
 
@@ -60,7 +68,7 @@ class BattambangShaper {
     );
 
     // 5. Parse GSUB
-    final gsub = GsubTable.parse(font.getTableReader('GSUB'));
+    final gsub = GsubTable.parse(font.getTableReader('GSUB'), auditedMoul: isMoul);
 
     // 6. Resolve space glyph ID for default ignorable fallback
     final spaceGid = cmap.glyphIdForCodePoint(0x0020);
@@ -72,6 +80,7 @@ class BattambangShaper {
       gsub: gsub,
       spaceGlyphId: spaceGid != 0 ? spaceGid : 259,
       isSiemreap: isSiemreap,
+      isMoul: isMoul,
     );
   }
 
@@ -112,9 +121,9 @@ class BattambangShaper {
         advance = metrics.advanceWidthForGlyph(finalGid).toDouble();
       }
 
-      if (isSiemreap && finalGid == 0) {
+      if ((isSiemreap || isMoul) && finalGid == 0) {
         throw UnsupportedFontException(
-            'Siemreap cannot represent the Khmer cluster at UTF-16 offset '
+            '${isMoul ? 'Moul' : 'Siemreap'} cannot represent the Khmer cluster at UTF-16 offset '
             '${glyph.sourceStart}. Use valid Khmer text or select Battambang.');
       }
       positionedGlyphs.add(PositionedGlyph(

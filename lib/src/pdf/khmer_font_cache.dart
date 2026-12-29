@@ -4,6 +4,7 @@ import '../font/battambang_font_data.dart';
 import '../font/battambang_bold_font_data.dart';
 import '../font/font_binary_validator.dart';
 import '../font/siemreap_font_data.dart';
+import '../font/moul_font_data.dart';
 import '../font/siemreap_bold_font_data.dart';
 import '../shaper/battambang_shaper.dart';
 import 'khmer_pdf_font.dart';
@@ -44,6 +45,19 @@ class KhmerFontCache {
       _documentSiemreapBoldFonts[document] ??= KhmerPdfFont(
         document,
         ByteData.sublistView(getBundledSiemreapBoldBytes()),
+      );
+
+  static final Expando<KhmerPdfFont> _documentMoulFonts =
+      Expando<KhmerPdfFont>();
+  static BattambangShaper? _cachedMoulShaper;
+
+  static BattambangShaper getOrCreateMoulShaper() => _cachedMoulShaper ??=
+      BattambangShaper.fromMoulBytes(getBundledMoulBytes());
+
+  static KhmerPdfFont getOrCreateMoulFont(PdfDocument document) =>
+      _documentMoulFonts[document] ??= KhmerPdfFont(
+        document,
+        ByteData.sublistView(getBundledMoulBytes()),
       );
 
   /// Returns the bundled Battambang font bytes (decoded once and cached in memory).

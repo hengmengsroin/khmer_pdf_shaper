@@ -73,3 +73,11 @@ All rights reserved. Distributed under the Unicode License V3; the complete
 upstream license text is reproduced in [doc/ICU-LICENSE.txt](doc/ICU-LICENSE.txt).
 The sorted, deduplicated list is front-coded and Base64 encoded by
 `tool/generate_khmer_dictionary.py`; no ICU binary or native runtime is required.
+
+
+## Khmer Moul Regular
+
+- [Moul-Regular.ttf](https://github.com/danhhong/Moul/blob/9bd37b4c66a42ed6f78619c305a59fe13aee2316/Release/ttf/Moul-Regular.ttf), version 8.001, unmodified.
+- Copyright 2020 The Moul Project Authors (https://github.com/danhhong/Moul).
+- SIL Open Font License 1.1; upstream notice (trailing whitespace normalized) at `assets/fonts/Moul-OFL.txt`.
+- SHA-256: `49831474ee7dd3035ef02a1933c6882d8c15e1e950e8afd7e799cc5aa61f623a`.

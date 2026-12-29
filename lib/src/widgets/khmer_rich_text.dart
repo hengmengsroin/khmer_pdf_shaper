@@ -74,20 +74,28 @@ class KhmerRichText extends pw.Widget {
         throw ArgumentError.value(size, 'fontSize');
       }
       final bold = resolved.fontWeight == pw.FontWeight.bold;
-      final shaper = siemreap
-          ? (bold
-                ? KhmerFontCache.getOrCreateSiemreapBoldShaper()
-                : KhmerFontCache.getOrCreateSiemreapShaper())
-          : (bold
-                ? KhmerFontCache.getOrCreateBoldShaper()
-                : KhmerFontCache.getOrCreateShaper());
-      final font = siemreap
-          ? (bold
-                ? KhmerFontCache.getOrCreateSiemreapBoldFont(doc)
-                : KhmerFontCache.getOrCreateSiemreapFont(doc))
-          : (bold
-                ? KhmerFontCache.getOrCreateBoldFont(doc)
-                : KhmerFontCache.getOrCreateFont(doc));
+      final shaper = switch (khmerFontFamily) {
+        KhmerFontFamily.moul => KhmerFontCache.getOrCreateMoulShaper(),
+        KhmerFontFamily.siemreap =>
+          bold
+              ? KhmerFontCache.getOrCreateSiemreapBoldShaper()
+              : KhmerFontCache.getOrCreateSiemreapShaper(),
+        KhmerFontFamily.battambang =>
+          bold
+              ? KhmerFontCache.getOrCreateBoldShaper()
+              : KhmerFontCache.getOrCreateShaper(),
+      };
+      final font = switch (khmerFontFamily) {
+        KhmerFontFamily.moul => KhmerFontCache.getOrCreateMoulFont(doc),
+        KhmerFontFamily.siemreap =>
+          bold
+              ? KhmerFontCache.getOrCreateSiemreapBoldFont(doc)
+              : KhmerFontCache.getOrCreateSiemreapFont(doc),
+        KhmerFontFamily.battambang =>
+          bold
+              ? KhmerFontCache.getOrCreateBoldFont(doc)
+              : KhmerFontCache.getOrCreateFont(doc),
+      };
       final latin =
           resolved.font?.getFont(context) ??
           (bold ? PdfFont.helveticaBold(doc) : PdfFont.helvetica(doc));
