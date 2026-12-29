@@ -16,7 +16,8 @@ import '../shaper/battambang_shaper.dart';
 
 /// Audited Khmer font family; Battambang remains the compatible default.
 /// Siemreap supports the exact audited Regular and Bold faces.
-enum KhmerFontFamily { battambang, siemreap }
+/// Moul has one authentic display face, reused when bold is requested.
+enum KhmerFontFamily { battambang, siemreap, moul }
 
 /// Controls how a limited text layout displays omitted content.
 enum KhmerTextOverflow {
@@ -422,6 +423,9 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
   }
 
   BattambangShaper _resolveShaper() {
+    if (khmerFontFamily == KhmerFontFamily.moul) {
+      return KhmerFontCache.getOrCreateMoulShaper();
+    }
     if (khmerFontFamily == KhmerFontFamily.siemreap) {
       return _effectiveStyle.fontWeight == pw.FontWeight.bold
           ? KhmerFontCache.getOrCreateSiemreapBoldShaper()
@@ -445,6 +449,9 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
   }
 
   KhmerPdfFont _resolveFont(PdfDocument document) {
+    if (khmerFontFamily == KhmerFontFamily.moul) {
+      return KhmerFontCache.getOrCreateMoulFont(document);
+    }
     if (khmerFontFamily == KhmerFontFamily.siemreap) {
       return _effectiveStyle.fontWeight == pw.FontWeight.bold
           ? KhmerFontCache.getOrCreateSiemreapBoldFont(document)

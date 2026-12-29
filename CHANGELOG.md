@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project follows [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-29
+
+- Add audited Siemreap Regular/Bold and Moul Regular as optional font families; Battambang remains the default.
+- Add opt-in ICU Khmer word dictionary and custom vocabulary for natural wrapping.
+- Add styled inline `KhmerRichText` and `KhmerTextSpan` with cluster-safe boundaries.
+- Moul uses the same authentic single display face for normal and bold requests; no simulated bold.
+- Preserve searchable PDF Unicode mappings, pure Dart runtime and existing layout defaults.
+
 ## [1.2.0] - 2026-12-26
 
 - Add space-based justification that keeps Khmer shaping clusters intact.

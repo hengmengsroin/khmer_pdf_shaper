@@ -14,7 +14,8 @@ class GsubLookup {
     required this.subtables,
   });
 
-  factory GsubLookup.parse(ByteReader lookupReader) {
+  factory GsubLookup.parse(ByteReader lookupReader,
+      {bool auditedInactiveAlternate = false}) {
     final lookupStart = lookupReader.offset;
     final lookupType = lookupReader.readUint16();
     final lookupFlag = lookupReader.readUint16();
@@ -23,6 +24,16 @@ class GsubLookup {
       subTableCount,
       (_) => lookupReader.readOffset16(),
     );
+
+    // Moul has one alternate lookup used exclusively by opt-in aalt.
+    // It is intentionally not executed by the fixed Khmer shaping plan.
+    if (auditedInactiveAlternate) {
+      if (lookupType != 3) {
+        throw FontParseException('Expected audited inactive alternate lookup');
+      }
+      return GsubLookup(lookupType: lookupType, lookupFlag: lookupFlag,
+          subtables: const []);
+    }
 
     final subtables = <GsubSubtable>[];
     for (final subOff in subtableOffsets) {
@@ -48,6 +59,9 @@ class GsubLookup {
   /// Attempts to apply any subtable at [position] in [buffer].
   bool apply(
       List<ShapingGlyph> buffer, int position, LookupApplier applyLookup) {
+    if (lookupType == 3) {
+      throw FontParseException('Inactive alternate lookup cannot execute');
+    }
     for (final subtable in subtables) {
       if (subtable.apply(buffer, position, applyLookup)) {
         return true;
@@ -87,7 +101,7 @@ class GsubTable {
     required this.activeFeatureOrder,
   });
 
-  factory GsubTable.parse(ByteReader reader) {
+  factory GsubTable.parse(ByteReader reader, {bool auditedMoul = false}) {
     reader.seek(0);
     reader.skip(4); // majorVersion (2), minorVersion (2)
     final scriptListOffset = reader.readOffset16();
@@ -162,9 +176,10 @@ class GsubTable {
     );
 
     final lookups = <GsubLookup>[];
-    for (final lOff in lookupOffsets) {
-      final lReader = lookupListReader.slice(lOff);
-      lookups.add(GsubLookup.parse(lReader));
+    for (var i = 0; i < lookupOffsets.length; i++) {
+      final lReader = lookupListReader.slice(lookupOffsets[i]);
+      lookups.add(GsubLookup.parse(lReader,
+          auditedInactiveAlternate: auditedMoul && i == 1));
     }
 
     return GsubTable._(

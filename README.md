@@ -25,8 +25,8 @@ Add `khmer_pdf_shaper` and `pdf` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  pdf: ^3.11.3
-  khmer_pdf_shaper: ^1.2.0
+  pdf: ^3.14.0
+  khmer_pdf_shaper: ^1.3.0
 ```
 
 Use `KhmerText` directly in place of `pw.Text`:
@@ -78,7 +78,7 @@ KhmerText(
 )
 ```
 
-> **Note on `pw.TextStyle.font`:** `style.font` sets the font for non-Khmer runs (Latin letters, numbers, punctuation). Khmer runs use the audited family selected by `khmerFontFamily` (Battambang by default) and the authentic face selected by `fontWeight`.
+> **Note on `pw.TextStyle.font`:** `style.font` sets the font for non-Khmer runs (Latin letters, numbers, punctuation). Khmer runs use the audited family selected by `khmerFontFamily` (Battambang by default) and the authentic face selected by `fontWeight` (Moul is single-face).
 
 ### Real Khmer Bold
 
@@ -227,9 +227,9 @@ When rendering `សួស្តី` (`U+179F U+17BD U+179F U+17D2 U+178F U+17B8`
 
 ---
 
-## ⚠️ Scope & Limitations (v1.2.0)
+## ⚠️ Scope & Limitations (v1.3.0)
 
-- **Bundled Font Contract:** Only the exact audited Battambang and canonical Siemreap Regular/Bold artifacts are supported. Arbitrary custom Khmer fonts are not supported.
+- **Bundled Font Contract:** Only the exact audited Battambang and canonical Siemreap Regular/Bold and Moul Regular artifacts are supported. Arbitrary custom Khmer fonts are not supported.
 - **Font Selection Semantics:** `style.font` applies to non-Khmer text runs only (Latin, numbers, punctuation); it does not alter the Khmer shaping font.
 - **Text Direction:** Only Left-to-Right (LTR) reading direction is supported. Bidirectional (bidi) and Right-to-Left (RTL) text are not supported.
 - **Layout & Typography:** Space-based justification and optional line limits/ellipsis are supported. `KhmerRichText` supports styled inline spans as a non-spanning widget; the native `pw.RichText` is not shaped. Khmer without spaces remains left-aligned when justification has no gaps.
@@ -293,8 +293,28 @@ KhmerRichText(
 ```
 
 Supports per-span color, size, authentic Khmer weight, and non-Khmer font
-selection within one wrapped paragraph. Use either audited font family.
+selection within one wrapped paragraph. Use any audited font family.
 Style boundaries cannot split a shaped Khmer cluster or UTF-16 character;
 move formatting boundaries to whole clusters. The current rich-text widget
 is non-spanning and does not yet implement line limits/ellipsis or nested
 spans. Ordinary `KhmerText` retains these existing options.
+
+
+### Optional Khmer Moul display font
+
+Use Moul for Khmer headings, official documents and invoice titles:
+
+```dart
+KhmerText(
+  'ព្រះរាជាណាចក្រកម្ពុជា',
+  khmerFontFamily: KhmerFontFamily.moul,
+  style: const pw.TextStyle(fontSize: 20),
+)
+```
+
+Moul is the original designer's single Regular display face (already heavy);
+requesting bold reuses the same authentic Khmer face, not synthetic bold.
+The choice also works with `KhmerRichText`, dictionary wrapping and direct
+MultiPage spanning. Battambang remains the default. Only the exact audited
+font binary is bundled. Unsupported glyphs fail explicitly; see
+[the Moul font audit](doc/moul-regular-audit.md).

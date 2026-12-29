@@ -40,6 +40,21 @@ class FontBinaryValidator {
   static const String siemreapBoldSha256 =
       'c30449b67a5cc6fba9d8d67912c88bd3b6f464dda1c89aa745ed126f090246d4';
 
+  /// Exact Moul Regular v8.001 artifact from the original OFL author.
+  static const String moulRegularSha256 =
+      '49831474ee7dd3035ef02a1933c6882d8c15e1e950e8afd7e799cc5aa61f623a';
+
+  static void verifyMoul(Uint8List bytes) {
+    final actual = sha256.convert(bytes).toString();
+    if (actual != moulRegularSha256) {
+      throw UnsupportedFontException(
+        'Unsupported Moul Regular artifact.',
+        expectedHash: moulRegularSha256,
+        actualHash: actual,
+      );
+    }
+  }
+
   /// Separate allowlist: legacy Battambang validation remains unchanged.
   static void verifySiemreap(Uint8List bytes, {required bool bold}) {
     final actual = sha256.convert(bytes).toString();
