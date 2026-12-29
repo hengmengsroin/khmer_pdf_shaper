@@ -61,3 +61,15 @@ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
 - [Siemreap-Bold.ttf](https://github.com/danhhong/Siemreap/blob/cdb13f1666da779d77e0036f22eea35e97cbb69e/Siemreap-Bold.ttf) SHA-256: `c30449b67a5cc6fba9d8d67912c88bd3b6f464dda1c89aa745ed126f090246d4`.
 - Version 8.00 (Regular January 22, 2021, Bold March 1, 2021), SIL OFL 1.1 with Reserved Font Name Siemreap.
 - The exact upstream OFL notice accompanies the font at `assets/fonts/Siemreap-OFL.txt`.
+
+
+## Unicode ICU Khmer word dictionary
+
+The optional pure-Dart word wrapping dictionary is derived from
+[ICU 77.1 khmerdict.txt](https://github.com/unicode-org/icu/blob/release-77-1/icu4c/source/data/brkitr/dictionaries/khmerdict.txt).
+Copyright (C) 2016 and later: Unicode, Inc. and others.
+Copyright (c) 2011-2015 International Business Machines Corporation and others.
+All rights reserved. Distributed under the Unicode License V3; the complete
+upstream license text is reproduced in [doc/ICU-LICENSE.txt](doc/ICU-LICENSE.txt).
+The sorted, deduplicated list is front-coded and Base64 encoded by
+`tool/generate_khmer_dictionary.py`; no ICU binary or native runtime is required.

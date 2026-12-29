@@ -1,4 +1,5 @@
 import 'package:pdf/pdf.dart';
+
 import '../shaper/positioned_glyph.dart';
 import '../shaper/shaped_run.dart';
 import 'khmer_layout_token.dart';
@@ -111,6 +112,50 @@ class KhmerLayoutCluster {
     required this.isVisible,
   });
 
+  /// Preserve the shaped cluster and original UTF-16 offsets while allowing
+  /// a preferred break at a dictionary word boundary.
+  KhmerLayoutCluster withBreakOpportunity() => KhmerLayoutCluster(
+    type: type,
+    shapedCluster: shapedCluster,
+    glyphs: glyphs,
+    advanceFontUnits: advanceFontUnits,
+    width: width,
+    sourceStart: sourceStart,
+    sourceEnd: sourceEnd,
+    text: text,
+    isWhitespace: isWhitespace,
+    isBreakOpportunity: true,
+    isVisible: isVisible,
+  );
+
+  /// Rebase a slice's relative offsets into the original paragraph.
+  KhmerLayoutCluster shifted(int offset) => KhmerLayoutCluster(
+    type: type,
+    shapedCluster: shapedCluster,
+    glyphs: glyphs
+        .map(
+          (g) => PositionedGlyph(
+            glyphId: g.glyphId,
+            xAdvance: g.xAdvance,
+            yAdvance: g.yAdvance,
+            xOffset: g.xOffset,
+            yOffset: g.yOffset,
+            cluster: g.cluster,
+            sourceStart: g.sourceStart + offset,
+            sourceEnd: g.sourceEnd + offset,
+          ),
+        )
+        .toList(),
+    advanceFontUnits: advanceFontUnits,
+    width: width,
+    sourceStart: sourceStart + offset,
+    sourceEnd: sourceEnd + offset,
+    text: text,
+    isWhitespace: isWhitespace,
+    isBreakOpportunity: isBreakOpportunity,
+    isVisible: isVisible,
+  );
+
   /// Factory for a shaped Khmer cluster.
   factory KhmerLayoutCluster.fromShapedCluster({
     required ShapingCluster cluster,
@@ -123,8 +168,10 @@ class KhmerLayoutCluster {
     final widthPts = adv * fontSize / unitsPerEm;
     final start = sourceOffset + cluster.sourceStart;
     final end = sourceOffset + cluster.sourceEnd;
-    final clusterText =
-        originalText.substring(cluster.sourceStart, cluster.sourceEnd);
+    final clusterText = originalText.substring(
+      cluster.sourceStart,
+      cluster.sourceEnd,
+    );
 
     final adjustedGlyphs = cluster.glyphs.map((g) {
       return PositionedGlyph(
@@ -318,8 +365,11 @@ class KhmerLayoutLine {
 
   /// Groups clusters into contiguous [KhmerLayoutVisualRun]s separated by script kind.
   /// When justified, split after existing internal spaces without inserting text.
-  List<KhmerLayoutVisualRun> getVisualRuns(int unitsPerEm,
-      {PdfFont? latinFont, double extraSpaceWidth = 0.0}) {
+  List<KhmerLayoutVisualRun> getVisualRuns(
+    int unitsPerEm, {
+    PdfFont? latinFont,
+    double extraSpaceWidth = 0.0,
+  }) {
     final runs = <KhmerLayoutVisualRun>[];
     if (clusters.isEmpty) return runs;
 
@@ -330,8 +380,10 @@ class KhmerLayoutLine {
       if (currentClusters.isEmpty || currentKind == null) return;
       final text = currentClusters.map((c) => c.text).join();
       final width = currentClusters.fold(0.0, (sum, c) => sum + c.width);
-      final adv =
-          currentClusters.fold(0.0, (sum, c) => sum + c.advanceFontUnits);
+      final adv = currentClusters.fold(
+        0.0,
+        (sum, c) => sum + c.advanceFontUnits,
+      );
       final start = currentClusters.first.sourceStart;
       final end = currentClusters.last.sourceEnd;
 
@@ -345,34 +397,39 @@ class KhmerLayoutLine {
           sourceStart: start,
           sourceEnd: end,
         );
-        runs.add(KhmerLayoutVisualRun(
-          kind: KhmerVisualRunKind.khmer,
-          text: text,
-          width: width,
-          advanceFontUnits: adv,
-          shapedRun: lineTemp.toShapedRun(unitsPerEm),
-          sourceStart: start,
-          sourceEnd: end,
-          clusters: List.of(currentClusters),
-        ));
+        runs.add(
+          KhmerLayoutVisualRun(
+            kind: KhmerVisualRunKind.khmer,
+            text: text,
+            width: width,
+            advanceFontUnits: adv,
+            shapedRun: lineTemp.toShapedRun(unitsPerEm),
+            sourceStart: start,
+            sourceEnd: end,
+            clusters: List.of(currentClusters),
+          ),
+        );
       } else {
-        runs.add(KhmerLayoutVisualRun(
-          kind: KhmerVisualRunKind.latin,
-          text: text,
-          width: width,
-          advanceFontUnits: adv,
-          latinFont: latinFont,
-          extraSpaceAfter: extraAfter,
-          sourceStart: start,
-          sourceEnd: end,
-          clusters: List.of(currentClusters),
-        ));
+        runs.add(
+          KhmerLayoutVisualRun(
+            kind: KhmerVisualRunKind.latin,
+            text: text,
+            width: width,
+            advanceFontUnits: adv,
+            latinFont: latinFont,
+            extraSpaceAfter: extraAfter,
+            sourceStart: start,
+            sourceEnd: end,
+            clusters: List.of(currentClusters),
+          ),
+        );
       }
       currentClusters = [];
     }
 
-    final first =
-        extraSpaceWidth > 0 ? clusters.indexWhere((c) => !c.isWhitespace) : -1;
+    final first = extraSpaceWidth > 0
+        ? clusters.indexWhere((c) => !c.isWhitespace)
+        : -1;
     final last = extraSpaceWidth > 0
         ? clusters.lastIndexWhere((c) => !c.isWhitespace)
         : -1;
@@ -438,12 +495,14 @@ class KhmerLayoutLine {
         }).toList();
 
         allGlyphs.addAll(lineGlyphs);
-        shapingClusters.add(ShapingCluster(
-          cluster: i,
-          glyphs: lineGlyphs,
-          sourceStart: lineOffset,
-          sourceEnd: lineOffset + clusterLen,
-        ));
+        shapingClusters.add(
+          ShapingCluster(
+            cluster: i,
+            glyphs: lineGlyphs,
+            sourceStart: lineOffset,
+            sourceEnd: lineOffset + clusterLen,
+          ),
+        );
       }
       lineOffset += clusterLen;
     }
