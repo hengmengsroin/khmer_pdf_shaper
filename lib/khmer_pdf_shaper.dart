@@ -3,3 +3,5 @@
 library;
 
 export 'src/widgets/khmer_text.dart';
+export 'src/layout/khmer_word_dictionary.dart' show KhmerWordDictionary;
+export 'src/widgets/khmer_rich_text.dart';

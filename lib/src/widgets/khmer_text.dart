@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
+
 import 'package:meta/meta.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -8,6 +9,7 @@ import '../layout/khmer_layout_model.dart';
 import '../layout/khmer_line_breaker.dart';
 import '../layout/khmer_line_metrics.dart';
 import '../layout/khmer_text_typography.dart';
+import '../layout/khmer_word_dictionary.dart';
 import '../pdf/khmer_font_cache.dart';
 import '../pdf/khmer_pdf_font.dart';
 import '../shaper/battambang_shaper.dart';
@@ -60,6 +62,9 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
 
   final KhmerFontFamily khmerFontFamily;
 
+  /// Optional dictionary for preferred word breaks; null preserves legacy wrapping.
+  final KhmerWordDictionary? wordDictionary;
+
   /// Optional typography styling.
   ///
   /// Supported properties:
@@ -105,21 +110,23 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
   KhmerText(
     this.text, {
     this.style,
+    this.wordDictionary,
     this.khmerFontFamily = KhmerFontFamily.battambang,
     this.textAlign = pw.TextAlign.left,
     this.lineHeightFactor,
     this.spanPages = false,
     this.maxLines,
     this.overflow = KhmerTextOverflow.visible,
-  })  : _font = null,
-        _fontBytes = null,
-        _shaper = null;
+  }) : _font = null,
+       _fontBytes = null,
+       _shaper = null;
 
   /// Internal constructor used for testing and dependency injection.
   @internal
   KhmerText.internal(
     this.text, {
     this.style,
+    this.wordDictionary,
     this.textAlign = pw.TextAlign.left,
     this.lineHeightFactor,
     this.spanPages = false,
@@ -128,10 +135,10 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
     KhmerPdfFont? font,
     ByteData? fontBytes,
     BattambangShaper? shaper,
-  })  : khmerFontFamily = KhmerFontFamily.battambang,
-        _font = font,
-        _fontBytes = fontBytes,
-        _shaper = shaper;
+  }) : khmerFontFamily = KhmerFontFamily.battambang,
+       _font = font,
+       _fontBytes = fontBytes,
+       _shaper = shaper;
 
   KhmerTextLayout? _layout;
   late pw.TextStyle _effectiveStyle;
@@ -184,7 +191,10 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
     final fontSize = _effectiveStyle.fontSize ?? 12.0;
     if (fontSize <= 0 || !fontSize.isFinite) {
       throw ArgumentError.value(
-          fontSize, 'fontSize', 'Font size must be positive and finite.');
+        fontSize,
+        'fontSize',
+        'Font size must be positive and finite.',
+      );
     }
 
     final effectiveHeightFactor = lineHeightFactor ?? _effectiveStyle.height;
@@ -198,12 +208,14 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
     }
 
     final latinFont = _resolveLatinFont(context);
-    final maxWidth =
-        constraints.hasBoundedWidth ? constraints.maxWidth : double.infinity;
+    final maxWidth = constraints.hasBoundedWidth
+        ? constraints.maxWidth
+        : double.infinity;
 
     if (spanPages && !_spanLifecycleStarted) {
       throw StateError(
-          'KhmerText(spanPages: true) must be a direct pw.MultiPage body child.');
+        'KhmerText(spanPages: true) must be a direct pw.MultiPage body child.',
+      );
     }
 
     // The span is always measured against the same page width and style.
@@ -217,7 +229,8 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
           _spanWeight != _effectiveStyle.fontWeight ||
           !identical(_effectiveLatinFont, latinFont)) {
         throw StateError(
-            'A spanning KhmerText requires a consistent document, width and font.');
+          'A spanning KhmerText requires a consistent document, width and font.',
+        );
       }
     } else {
       _effectiveShaper = _resolveShaper();
@@ -225,7 +238,11 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
       final breaker = khmerFontFamily == KhmerFontFamily.siemreap
           ? const KhmerLineBreaker(
               lineMetrics: KhmerLineMetrics(
-                  fontAscent: 2150, fontDescent: -1050, unitsPerEm: 2048))
+                fontAscent: 2150,
+                fontDescent: -1050,
+                unitsPerEm: 2048,
+              ),
+            )
           : const KhmerLineBreaker();
       _layout = breaker.layout(
         text: text,
@@ -234,6 +251,7 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
         latinFont: latinFont,
         maxWidth: maxWidth,
         lineHeightFactor: effectiveHeightFactor,
+        wordDictionary: wordDictionary,
       );
       if (maxLines != null || overflow == KhmerTextOverflow.ellipsis) {
         var limit = maxLines;
@@ -246,7 +264,8 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
           final lineHeight = natural.lineHeight;
           if (!lineHeight.isFinite || lineHeight <= 0) {
             throw StateError(
-                'KhmerText line height must be positive and finite.');
+              'KhmerText line height must be positive and finite.',
+            );
           }
           var fit = math.max(0, (constraints.maxHeight / lineHeight).floor());
           if (fit > 0 && fit * lineHeight > constraints.maxHeight) fit--;
@@ -289,17 +308,22 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
         // No full line fits on two successive pages. Do not rely on
         // MultiPage.maxPages (which is debug-only in some pdf versions).
         throw StateError(
-            'A KhmerText line cannot fit on the available PDF page.');
+          'A KhmerText line cannot fit on the available PDF page.',
+        );
       }
       _spanContext.endLine = _spanContext.startLine + count;
       height = count * lineHeight;
     }
-    final justifyWidth = textAlign == pw.TextAlign.justify &&
+    final justifyWidth =
+        textAlign == pw.TextAlign.justify &&
         constraints.hasBoundedWidth &&
         layoutResult.lines.any(
-            (line) => !line.isParagraphEnd && line.justificationGapCount > 0);
-    final naturalSize =
-        PdfPoint(justifyWidth ? maxWidth : layoutResult.width, height);
+          (line) => !line.isParagraphEnd && line.justificationGapCount > 0,
+        );
+    final naturalSize = PdfPoint(
+      justifyWidth ? maxWidth : layoutResult.width,
+      height,
+    );
     box = PdfRect.fromPoints(PdfPoint.zero, constraints.constrain(naturalSize));
   }
 
@@ -327,7 +351,8 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
       if (line.clusters.isEmpty) continue;
 
       final lineX = _calculateLineX(line.visualWidth);
-      final lineY = box!.top -
+      final lineY =
+          box!.top -
           ((i - startLine) * layout.lineHeight) -
           layout.baselineOffset;
 
@@ -337,8 +362,11 @@ class KhmerText extends pw.Widget with pw.SpanningWidget {
       final extra = gapCount > 0 && box!.width > line.visualWidth
           ? (box!.width - line.visualWidth) / gapCount
           : 0.0;
-      final visualRuns = line.getVisualRuns(unitsPerEm,
-          latinFont: latinFont, extraSpaceWidth: extra);
+      final visualRuns = line.getVisualRuns(
+        unitsPerEm,
+        latinFont: latinFont,
+        extraSpaceWidth: extra,
+      );
       double currentX = lineX;
 
       for (final run in visualRuns) {

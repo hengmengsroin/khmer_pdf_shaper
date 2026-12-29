@@ -232,8 +232,8 @@ When rendering `សួស្តី` (`U+179F U+17BD U+179F U+17D2 U+178F U+17B8`
 - **Bundled Font Contract:** Only the exact audited Battambang and canonical Siemreap Regular/Bold artifacts are supported. Arbitrary custom Khmer fonts are not supported.
 - **Font Selection Semantics:** `style.font` applies to non-Khmer text runs only (Latin, numbers, punctuation); it does not alter the Khmer shaping font.
 - **Text Direction:** Only Left-to-Right (LTR) reading direction is supported. Bidirectional (bidi) and Right-to-Left (RTL) text are not supported.
-- **Layout & Typography:** Space-based justification and optional line limits/ellipsis are supported. Rich inline spans (`pw.RichText`) are not yet supported. Khmer without spaces remains left-aligned when justification has no gaps.
-- **Word Segmentation:** Cluster-safe wrapping breaks between legal layout units (`SPACE`, `ZWSP`) or between valid shaping clusters when unspaced. It does not perform dictionary-based Khmer word segmentation.
+- **Layout & Typography:** Space-based justification and optional line limits/ellipsis are supported. `KhmerRichText` supports styled inline spans as a non-spanning widget; the native `pw.RichText` is not shaped. Khmer without spaces remains left-aligned when justification has no gaps.
+- **Word Segmentation:** Cluster-safe wrapping breaks between legal layout units (`SPACE`, `ZWSP`) or between valid shaping clusters when unspaced. Opt in to the ICU dictionary or a custom dictionary for preferred word boundaries.
 - **Cross-Page Spanning:** Opt-in `spanPages: true` supports direct `pw.MultiPage` body children. Nested table/row/column spanning is not supported; the default remains non-spanning.
 - **Unsupported Characters:** Unsupported non-Khmer characters (e.g. emojis, Cyrillic, Arabic) deterministically fall back to `'?'` under the default Latin Type1 font. For non-Latin scripts, supply a Unicode-capable `PdfFont` in `style.font`.
 
@@ -257,3 +257,44 @@ KhmerText(
 ```
 
 The default remains Battambang Regular/Bold. `style.font` still only changes non-Khmer runs. Use `style: pw.TextStyle(fontWeight: pw.FontWeight.bold)` for the authentic independently audited Siemreap Bold. Both exact Siemreap artifacts lack a dotted-circle glyph and selected obsolete symbols; unsupported Khmer clusters raise a descriptive error rather than silently emitting missing or corrupt glyphs. Choose Battambang explicitly for an alternative. See [font audit](doc/siemreap-regular-audit.md).
+
+
+### Optional dictionary-based wrapping
+
+```dart
+KhmerText(
+  'សួស្តីពិភពលោក',
+  wordDictionary: KhmerWordDictionary.icu,
+)
+```
+
+The lazy built-in ICU 77.1 dictionary contains over 81,000 Khmer words.
+A custom `KhmerWordDictionary([...])` can instead supply domain vocabulary.
+Dictionary matches maximize recognized cluster coverage and prefer whole-word
+line breaks; unknown words and words too wide for the line retain the original
+cluster-safe fallback. Text, glyphs and UTF-16 offsets are not modified.
+Existing applications keep their original layout unless opting in.
+
+### Styled inline Khmer text
+
+```dart
+KhmerRichText(
+  wordDictionary: KhmerWordDictionary.icu,
+  spans: const [
+    KhmerTextSpan('វិក្កយបត្រ '),
+    KhmerTextSpan('សួស្តី', style: pw.TextStyle(
+      fontWeight: pw.FontWeight.bold,
+      color: PdfColors.indigo,
+      fontSize: 16,
+    )),
+    KhmerTextSpan(' Invoice 123'),
+  ],
+)
+```
+
+Supports per-span color, size, authentic Khmer weight, and non-Khmer font
+selection within one wrapped paragraph. Use either audited font family.
+Style boundaries cannot split a shaped Khmer cluster or UTF-16 character;
+move formatting boundaries to whole clusters. The current rich-text widget
+is non-spanning and does not yet implement line limits/ellipsis or nested
+spans. Ordinary `KhmerText` retains these existing options.

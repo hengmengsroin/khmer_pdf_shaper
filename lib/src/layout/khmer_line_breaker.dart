@@ -1,18 +1,18 @@
 import 'package:pdf/pdf.dart';
+
 import '../shaper/battambang_shaper.dart';
 import '../shaper/positioned_glyph.dart';
 import 'khmer_layout_model.dart';
 import 'khmer_layout_token.dart';
 import 'khmer_line_metrics.dart';
 import 'khmer_run_segmenter.dart';
+import 'khmer_word_dictionary.dart';
 
 /// Cluster-safe line breaking and layout engine for Khmer and mixed text.
 class KhmerLineBreaker {
   final KhmerLineMetrics lineMetrics;
 
-  const KhmerLineBreaker({
-    this.lineMetrics = const KhmerLineMetrics(),
-  });
+  const KhmerLineBreaker({this.lineMetrics = const KhmerLineMetrics()});
 
   /// Computes a [KhmerTextLayout] for [text] at [fontSize] constrained to [maxWidth].
   KhmerTextLayout layout({
@@ -22,10 +22,14 @@ class KhmerLineBreaker {
     PdfFont? latinFont,
     double maxWidth = double.infinity,
     double? lineHeightFactor,
+    KhmerWordDictionary? wordDictionary,
   }) {
     if (fontSize <= 0 || !fontSize.isFinite) {
       throw ArgumentError.value(
-          fontSize, 'fontSize', 'Font size must be positive and finite.');
+        fontSize,
+        'fontSize',
+        'Font size must be positive and finite.',
+      );
     }
     if (lineHeightFactor != null &&
         (lineHeightFactor <= 0 || !lineHeightFactor.isFinite)) {
@@ -37,8 +41,10 @@ class KhmerLineBreaker {
     }
 
     final unitsPerEm = shaper.metrics.unitsPerEm;
-    final naturalLineHeight =
-        lineMetrics.calculateMixedNaturalLineHeight(fontSize, latinFont);
+    final naturalLineHeight = lineMetrics.calculateMixedNaturalLineHeight(
+      fontSize,
+      latinFont,
+    );
     final lineHeight = lineMetrics.calculateMixedLineHeight(
       fontSize,
       latinFont: latinFont,
@@ -85,15 +91,17 @@ class KhmerLineBreaker {
 
       // Handle empty paragraphs (e.g. from consecutive newlines "\n\n")
       if (paragraphTokens.isEmpty) {
-        allLines.add(KhmerLayoutLine(
-          clusters: const [],
-          visualWidth: 0.0,
-          totalWidth: 0.0,
-          height: lineHeight,
-          baseline: baselineOffset,
-          sourceStart: currentSourceOffset,
-          sourceEnd: currentSourceOffset,
-        ));
+        allLines.add(
+          KhmerLayoutLine(
+            clusters: const [],
+            visualWidth: 0.0,
+            totalWidth: 0.0,
+            height: lineHeight,
+            baseline: baselineOffset,
+            sourceStart: currentSourceOffset,
+            sourceEnd: currentSourceOffset,
+          ),
+        );
         currentSourceOffset = nextSourceOffset;
         continue;
       }
@@ -105,13 +113,15 @@ class KhmerLineBreaker {
           case KhmerLayoutTokenType.khmer:
             final shapedRun = shaper.shapeText(token.text);
             for (final cluster in shapedRun.clusters) {
-              paragraphClusters.add(KhmerLayoutCluster.fromShapedCluster(
-                cluster: cluster,
-                originalText: token.text,
-                fontSize: fontSize,
-                unitsPerEm: unitsPerEm,
-                sourceOffset: token.sourceStart,
-              ));
+              paragraphClusters.add(
+                KhmerLayoutCluster.fromShapedCluster(
+                  cluster: cluster,
+                  originalText: token.text,
+                  fontSize: fontSize,
+                  unitsPerEm: unitsPerEm,
+                  sourceOffset: token.sourceStart,
+                ),
+              );
             }
             break;
 
@@ -126,23 +136,26 @@ class KhmerLineBreaker {
                   totalWidthPts += metrics.advanceWidth * fontSize;
                 } else {
                   supportedBuffer.write('?');
-                  final fallbackCp =
-                      latinFont.isRuneSupported(0x3F) ? 0x3F : 0x20;
+                  final fallbackCp = latinFont.isRuneSupported(0x3F)
+                      ? 0x3F
+                      : 0x20;
                   final metrics = latinFont.glyphMetrics(fallbackCp);
                   totalWidthPts += metrics.advanceWidth * fontSize;
                 }
               }
               final advUnits = totalWidthPts * unitsPerEm / fontSize;
 
-              paragraphClusters.add(KhmerLayoutCluster.latin(
-                glyphs: const [],
-                text: supportedBuffer.toString(),
-                advanceFontUnits: advUnits,
-                fontSize: fontSize,
-                unitsPerEm: unitsPerEm,
-                sourceStart: token.sourceStart,
-                sourceEnd: token.sourceEnd,
-              ));
+              paragraphClusters.add(
+                KhmerLayoutCluster.latin(
+                  glyphs: const [],
+                  text: supportedBuffer.toString(),
+                  advanceFontUnits: advUnits,
+                  fontSize: fontSize,
+                  unitsPerEm: unitsPerEm,
+                  sourceStart: token.sourceStart,
+                  sourceEnd: token.sourceEnd,
+                ),
+              );
             } else {
               final glyphs = <PositionedGlyph>[];
               double totalAdv = 0.0;
@@ -155,25 +168,29 @@ class KhmerLineBreaker {
                 final charLen = cp > 0xFFFF ? 2 : 1;
                 totalAdv += adv;
 
-                glyphs.add(PositionedGlyph(
-                  glyphId: gid,
-                  xAdvance: adv,
-                  cluster: 0,
-                  sourceStart: charOffset,
-                  sourceEnd: charOffset + charLen,
-                ));
+                glyphs.add(
+                  PositionedGlyph(
+                    glyphId: gid,
+                    xAdvance: adv,
+                    cluster: 0,
+                    sourceStart: charOffset,
+                    sourceEnd: charOffset + charLen,
+                  ),
+                );
                 charOffset += charLen;
               }
 
-              paragraphClusters.add(KhmerLayoutCluster.latin(
-                glyphs: glyphs,
-                text: token.text,
-                advanceFontUnits: totalAdv,
-                fontSize: fontSize,
-                unitsPerEm: unitsPerEm,
-                sourceStart: token.sourceStart,
-                sourceEnd: token.sourceEnd,
-              ));
+              paragraphClusters.add(
+                KhmerLayoutCluster.latin(
+                  glyphs: glyphs,
+                  text: token.text,
+                  advanceFontUnits: totalAdv,
+                  fontSize: fontSize,
+                  unitsPerEm: unitsPerEm,
+                  sourceStart: token.sourceStart,
+                  sourceEnd: token.sourceEnd,
+                ),
+              );
             }
             break;
 
@@ -188,14 +205,16 @@ class KhmerLineBreaker {
                   .advanceWidthForGlyph(shaper.spaceGlyphId)
                   .toDouble();
             }
-            paragraphClusters.add(KhmerLayoutCluster.space(
-              spaceGlyphId: shaper.spaceGlyphId,
-              advanceFontUnits: advUnits,
-              fontSize: fontSize,
-              unitsPerEm: unitsPerEm,
-              sourceStart: token.sourceStart,
-              sourceEnd: token.sourceEnd,
-            ));
+            paragraphClusters.add(
+              KhmerLayoutCluster.space(
+                spaceGlyphId: shaper.spaceGlyphId,
+                advanceFontUnits: advUnits,
+                fontSize: fontSize,
+                unitsPerEm: unitsPerEm,
+                sourceStart: token.sourceStart,
+                sourceEnd: token.sourceEnd,
+              ),
+            );
             break;
 
           case KhmerLayoutTokenType.nbsp:
@@ -206,33 +225,40 @@ class KhmerLineBreaker {
               advUnits = widthPts * unitsPerEm / fontSize;
             } else {
               final nbspGid = shaper.cmap.glyphIdForCodePoint(0x00A0);
-              final effectiveGid =
-                  (nbspGid != 0) ? nbspGid : shaper.spaceGlyphId;
-              advUnits =
-                  shaper.metrics.advanceWidthForGlyph(effectiveGid).toDouble();
+              final effectiveGid = (nbspGid != 0)
+                  ? nbspGid
+                  : shaper.spaceGlyphId;
+              advUnits = shaper.metrics
+                  .advanceWidthForGlyph(effectiveGid)
+                  .toDouble();
             }
-            paragraphClusters.add(KhmerLayoutCluster.nbsp(
-              spaceGlyphId: shaper.spaceGlyphId,
-              advanceFontUnits: advUnits,
-              fontSize: fontSize,
-              unitsPerEm: unitsPerEm,
-              sourceStart: token.sourceStart,
-              sourceEnd: token.sourceEnd,
-            ));
+            paragraphClusters.add(
+              KhmerLayoutCluster.nbsp(
+                spaceGlyphId: shaper.spaceGlyphId,
+                advanceFontUnits: advUnits,
+                fontSize: fontSize,
+                unitsPerEm: unitsPerEm,
+                sourceStart: token.sourceStart,
+                sourceEnd: token.sourceEnd,
+              ),
+            );
             break;
 
           case KhmerLayoutTokenType.zwsp:
-            paragraphClusters.add(KhmerLayoutCluster.zwsp(
-              sourceStart: token.sourceStart,
-              sourceEnd: token.sourceEnd,
-            ));
+            paragraphClusters.add(
+              KhmerLayoutCluster.zwsp(
+                sourceStart: token.sourceStart,
+                sourceEnd: token.sourceEnd,
+              ),
+            );
             break;
         }
       }
 
       // Break paragraph clusters into lines using cluster-safe wrapping
-      final wrappedLines = _wrapParagraphClusters(
-        paragraphClusters,
+      final wrappedLines = wrapParagraphClusters(
+        wordDictionary?.preferWordBreaks(paragraphClusters) ??
+            paragraphClusters,
         maxWidth: maxWidth,
         lineHeight: lineHeight,
         baselineOffset: baselineOffset,
@@ -263,7 +289,7 @@ class KhmerLineBreaker {
   }
 
   /// Wraps a single paragraph's clusters into lines.
-  List<KhmerLayoutLine> _wrapParagraphClusters(
+  List<KhmerLayoutLine> wrapParagraphClusters(
     List<KhmerLayoutCluster> clusters, {
     required double maxWidth,
     required double lineHeight,
@@ -275,7 +301,7 @@ class KhmerLineBreaker {
 
     if (!maxWidth.isFinite) {
       return [
-        _createLine(clusters, lineHeight, baselineOffset, isParagraphEnd: true)
+        _createLine(clusters, lineHeight, baselineOffset, isParagraphEnd: true),
       ];
     }
 
@@ -304,11 +330,13 @@ class KhmerLineBreaker {
             lastBreakOpportunityIndex + 1,
           );
           currentLineWidth = _calculateTotalWidth(currentLineClusters);
-          lastBreakOpportunityIndex =
-              _findLastBreakOpportunity(currentLineClusters);
+          lastBreakOpportunityIndex = _findLastBreakOpportunity(
+            currentLineClusters,
+          );
         } else {
           lines.add(
-              _createLine(currentLineClusters, lineHeight, baselineOffset));
+            _createLine(currentLineClusters, lineHeight, baselineOffset),
+          );
           currentLineClusters = [];
           currentLineWidth = 0.0;
           lastBreakOpportunityIndex = -1;
@@ -323,8 +351,14 @@ class KhmerLineBreaker {
     }
 
     if (currentLineClusters.isNotEmpty) {
-      lines.add(_createLine(currentLineClusters, lineHeight, baselineOffset,
-          isParagraphEnd: true));
+      lines.add(
+        _createLine(
+          currentLineClusters,
+          lineHeight,
+          baselineOffset,
+          isParagraphEnd: true,
+        ),
+      );
     }
 
     return lines;
