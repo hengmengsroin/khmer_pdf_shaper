@@ -11,6 +11,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - Add opt-in ICU Khmer word dictionary and custom vocabulary for natural wrapping.
 - Add styled inline `KhmerRichText` and `KhmerTextSpan` with cluster-safe boundaries.
 - Moul uses the same authentic single display face for normal and bold requests; no simulated bold.
+- Add multi-page Khmer tables with repeating headers, shaped wrapping cells, configurable columns and deterministic oversized-row rejection.
 - Preserve searchable PDF Unicode mappings, pure Dart runtime and existing layout defaults.
 
 ## [1.2.0] - 2026-12-26

@@ -234,7 +234,7 @@ When rendering `សួស្តី` (`U+179F U+17BD U+179F U+17D2 U+178F U+17B8`
 - **Text Direction:** Only Left-to-Right (LTR) reading direction is supported. Bidirectional (bidi) and Right-to-Left (RTL) text are not supported.
 - **Layout & Typography:** Space-based justification and optional line limits/ellipsis are supported. `KhmerRichText` supports styled inline spans as a non-spanning widget; the native `pw.RichText` is not shaped. Khmer without spaces remains left-aligned when justification has no gaps.
 - **Word Segmentation:** Cluster-safe wrapping breaks between legal layout units (`SPACE`, `ZWSP`) or between valid shaping clusters when unspaced. Opt in to the ICU dictionary or a custom dictionary for preferred word boundaries.
-- **Cross-Page Spanning:** Opt-in `spanPages: true` supports direct `pw.MultiPage` body children. Nested table/row/column spanning is not supported; the default remains non-spanning.
+- **Cross-Page Spanning:** Opt-in `spanPages: true` supports direct `pw.MultiPage` body children. Use `KhmerTable` for separate row-based spanning with repeated headers. Individual cells cannot span across pages; the default KhmerText remains non-spanning.
 - **Unsupported Characters:** Unsupported non-Khmer characters (e.g. emojis, Cyrillic, Arabic) deterministically fall back to `'?'` under the default Latin Type1 font. For non-Latin scripts, supply a Unicode-capable `PdfFont` in `style.font`.
 
 ---
@@ -318,3 +318,42 @@ The choice also works with `KhmerRichText`, dictionary wrapping and direct
 MultiPage spanning. Battambang remains the default. Only the exact audited
 font binary is bundled. Unsupported glyphs fail explicitly; see
 [the Moul font audit](doc/moul-regular-audit.md).
+
+
+### Multi-page Khmer tables
+
+```dart
+pdf.addPage(pw.MultiPage(
+  maxPages: 100, // choose a limit suitable for the report
+  build: (_) => [
+    KhmerTable(
+      headers: ['ឈ្មោះទំនិញ', 'ចំនួន', 'តម្លៃ'],
+      rows: [
+        ['ផលិតផល A', '2', '10.00'],
+        // More rows...
+      ],
+      headerFontFamily: KhmerFontFamily.moul,
+      wordDictionary: KhmerWordDictionary.icu,
+      columnWidths: const {
+        0: pw.FlexColumnWidth(3),
+        1: pw.FlexColumnWidth(),
+        2: pw.FlexColumnWidth(),
+      },
+      columnAlignments: const {1: pw.TextAlign.right, 2: pw.TextAlign.right},
+      border: pw.TableBorder.all(width: 0.5),
+      headerDecoration: const pw.BoxDecoration(color: PdfColors.grey200),
+    ),
+  ],
+));
+```
+
+The table uses the native PDF table pagination and shaped, wrapped Khmer
+cells. Headers repeat on every page containing data, and rows are not
+split between pages. Use a direct `pw.MultiPage` body child, provide
+rectangular string data, and choose column widths that can fit a whole
+cluster. A single row plus its header must fit a fresh page; otherwise
+the widget raises an explicit error rather than looping or dropping the
+row. For oversized paragraphs use a separate spanning `KhmerText`.
+Nested tables, cross-page individual cells, merged cells, and arbitrary
+widgets are not part of this convenience API; use native widgets as
+appropriate.
